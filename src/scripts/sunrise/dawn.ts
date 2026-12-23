@@ -57,7 +57,7 @@ export class Dawn implements World {
   climbed = 0;
   wrap = 0;
   grain = 1;
-  hueFrame: [number, number, number] = [0, 0, 1];
+  fill = 0;
   pointer: number | undefined;
 
   protected width = 1;

@@ -46,7 +46,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
     source: uniform('uSource'),
     time: uniform('uTime'),
     drift: uniform('uDrift'),
-    hueFrame: uniform('uHueFrame'),
+    wrap: uniform('uWrap'),
   });
   const scenery = [
     { program: sky, at: place(sky) },
@@ -56,7 +56,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
   const arrival = sky.uniform('uArrival');
   const sun = sky.uniform('uSun');
   const front = sky.uniform('uFront');
-  const wrap = sky.uniform('uWrap');
+  const fill = sky.uniform('uFill');
   const climbed = dust.uniform('uClimbed');
   const spanned = dust.uniform('uSpanned');
   const size = dust.uniform('uSize');
@@ -96,13 +96,13 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
         gl.uniform1f(at.source, dawn.source);
         gl.uniform1f(at.time, dawn.time);
         gl.uniform1f(at.drift, dawn.drifted);
-        gl.uniform3f(at.hueFrame, ...dawn.hueFrame);
+        gl.uniform1f(at.wrap, dawn.wrap);
       }
       sky.use();
       gl.uniform3f(arrival, dawn.spread, dawn.line, dawn.sky);
       gl.uniform4f(sun, dawn.sunX, dawn.sunY, dawn.sunRadius, dawn.sunGlow);
       gl.uniform1f(front, dawn.front);
-      gl.uniform1f(wrap, dawn.wrap);
+      gl.uniform1f(fill, dawn.fill);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       dust.use();
       gl.uniform1f(climbed, dawn.climbed);

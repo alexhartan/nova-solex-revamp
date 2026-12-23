@@ -7,7 +7,7 @@ uniform vec2 uHorizon;
 uniform float uSource;
 uniform float uTime;
 uniform float uDrift;
-uniform vec3 uHueFrame;
+uniform float uWrap;
 uniform sampler2D uRamp;
 
 const float RAMP_START = 0.2111;
@@ -15,6 +15,8 @@ const float RAMP_LENGTH = 0.56;
 const float DRIFT = 0.0105;
 const float ARRIVED = 4.6;
 const float PI = 3.14159265;
+const vec3 GREEN = vec3(0.03, 0.47, 0.34);
+const vec3 ORANGE = vec3(0.80, 0.47, 0.25);
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -44,9 +46,18 @@ vec3 aurora(vec2 p) {
   return textureLod(uRamp, vec2((place + curtain + (uDrift - ARRIVED) * DRIFT - RAMP_START) / RAMP_LENGTH, 0.5), 0.0).rgb;
 }
 
+vec3 ring(vec2 p, float light) {
+  vec2 q = p - vec2(uView.x * 0.5, uLimb.x + uLimb.y);
+  float turn = atan(q.x, -q.y) / PI + 0.376 + (uDrift - ARRIVED) * DRIFT / RAMP_LENGTH;
+  turn += 0.03 * sin(2.0 * PI * turn + uDrift * 0.23);
+  float warmth = 0.5 + 0.5 * cos(2.0 * PI * (turn - 0.67));
+  return mix(tint(GREEN, light), tint(ORANGE, light), warmth);
+}
+
 vec3 hue(vec2 p, float light) {
-  p = (p - vec2(uView.x * 0.5, uHueFrame.x)) * uHueFrame.z + vec2(uView.x * 0.5, uHueFrame.y);
-  return tint(aurora(vec2(p.x / uView.x * 1440.0, (p.y - uHorizon.x) / uHorizon.y + 418.6)), light);
+  vec3 straight = tint(aurora(vec2(p.x / uView.x * 1440.0, (p.y - uHorizon.x) / uHorizon.y + 418.6)), light);
+  float around = smoothstep(0.0, 0.35, uWrap);
+  return around > 0.0 ? mix(straight, ring(p, light), around) : straight;
 }
 `;
 
@@ -63,7 +74,6 @@ uniform vec2 uResolution;
 uniform vec3 uArrival;
 uniform vec4 uSun;
 uniform float uFront;
-uniform float uWrap;
 out vec4 outColor;
 
 ${interior}
@@ -84,7 +94,7 @@ void main() {
   float stretch = mix(0.4, 1.0, uArrival.z);
   float glow = 0.65 * exp(-outside / 36.0) * uArrival.y + (0.3 * exp(-outside / (210.0 * stretch)) + 0.09 * exp(-outside / (500.0 * stretch))) * uArrival.z;
   float lens = 0.75 * exp(-pow(angle / 12.0, 2.0)) * exp(-outside / 11.0) * uArrival.y;
-  float light = ((reach * glow + core * exp(-outside / 8.0) + lens) * mix(1.0, 0.6, uWrap) + uWrap * (0.4 * exp(-outside / 9.0) + 0.16 * exp(-outside / 110.0))) * exp(min(height, 0.0) / mix(11.0, 20.0, uWrap));
+  float light = ((reach * glow + core * exp(-outside / 8.0) + lens) * mix(1.0, 0.42, uWrap) + uWrap * (0.4 * exp(-outside / 9.0) + 0.16 * exp(-outside / 110.0))) * exp(min(height, 0.0) / mix(11.0, 30.0, uWrap));
 
   vec2 fromSun = p - uSun.xy;
   const vec2 ALONG_HORIZON = vec2(0.55, 1.15);
