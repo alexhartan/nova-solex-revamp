@@ -19,6 +19,13 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['Arial', 'sans-serif'],
     },
+    {
+      provider: fontProviders.local(),
+      name: 'KMR Apparat',
+      cssVariable: '--font-kmr-apparat',
+      options: { variants: [{ src: ['./src/assets/fonts/KMR-Apparat-Regular.woff2'], weight: 400, style: 'normal' }] },
+      fallbacks: ['Arial', 'sans-serif'],
+    },
   ],
   vite: { plugins: [tailwindcss()] },
 });

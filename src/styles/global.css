@@ -15,7 +15,7 @@
   --color-paper: #ffffff;
 
   --font-sans: var(--font-host-grotesk);
-  --font-heading: var(--font-host-grotesk);
+  --font-heading: var(--font-kmr-apparat);
 
   --text-display: clamp(2.75rem, 5vw, 6rem);
   --text-display--line-height: 0.9;
