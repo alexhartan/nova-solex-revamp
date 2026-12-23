@@ -14,7 +14,7 @@ const { title, description, scenes, hero } = page.data;
 
 <BaseLayout title={title} description={description} canonical="/">
   <Header scenes={scenes}>
-    <Logo aria-hidden="true" />
+    <Logo aria-hidden="true" class="md:h-auto md:w-35" />
     <ControlPanel slot="controls" scene="waves" groups={controls} />
   </Header>
   <main id="content">
