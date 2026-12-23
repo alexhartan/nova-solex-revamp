@@ -24,6 +24,8 @@ const DAYLIGHT_FRONT = 0.6;
 const GLOW_START = 0.1;
 const GLOW_END = 0.5;
 
+const SWEEP_START = -0.3;
+const SWEEP_END = 0.3;
 const LEAN_RATE = 3.4;
 const LEAN_HELD = 0.35;
 const LEAN_RELEASED = 0.7;
@@ -53,14 +55,15 @@ export class Dawn implements World {
   front = FRONT_START;
   drifted = 0;
   climbed = 0;
-  pointer = 0;
+  pointer: number | undefined;
 
   private momentum = new Momentum();
   private width = 1;
   private height = 1;
   private horizon = 0;
-  private pull = 0;
-  private lean = 0;
+  private pull = SWEEP_START;
+  private lean = SWEEP_START;
+  private introduced = false;
 
   get journey() {
     return this.momentum.journey;
@@ -80,6 +83,10 @@ export class Dawn implements World {
 
   get spanned() {
     return Math.asin(Math.min(this.width / 2 / this.radius, 1)) * 1.1;
+  }
+
+  private get arrival() {
+    return Math.max(Math.min(this.time / ARRIVAL_SECONDS, 1), Math.min(this.journey * 3, 1));
   }
 
   private get textJourney() {
@@ -104,16 +111,26 @@ export class Dawn implements World {
     this.time += step;
     this.drifted += step * settings.aurora;
     this.climbed += step * PARTICLE_PACE * settings.rise;
-    const share = 1 - Math.exp(-step * LEAN_RATE);
-    this.pull += (this.pointer * settings.follow - this.pull) * share;
-    this.lean += (this.pull - this.lean) * share;
     this.momentum.follow(this.scrolled, step);
+    if (this.introduced) this.followPointer(step);
+    else this.sweep();
     this.update();
   }
 
+  private sweep() {
+    this.pull = this.lean = mix(SWEEP_START, SWEEP_END, smoothstep(0, 1, this.arrival));
+    this.introduced = this.arrival >= 1;
+  }
+
+  private followPointer(step: number) {
+    const share = 1 - Math.exp(-step * LEAN_RATE);
+    const target = this.pointer === undefined || !settings.follow ? SWEEP_END : this.pointer * settings.follow;
+    this.pull += (target - this.pull) * share;
+    this.lean += (this.pull - this.lean) * share;
+  }
+
   private update() {
-    const { height, journey, scale, width } = this;
-    const arrival = Math.max(Math.min(this.time / ARRIVAL_SECONDS, 1), Math.min(journey * 3, 1));
+    const { arrival, height, journey, scale, width } = this;
     this.spread = mix(0.08, 1, smoothstep(0, 0.85, arrival));
     this.line = smoothstep(0, 0.38, arrival);
     this.sky = smoothstep(0.1, 1, arrival);

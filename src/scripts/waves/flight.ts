@@ -45,6 +45,7 @@ const TURN_LAG = 0.9;
 const OVERTURN = 0.2;
 const OVERSPREAD = 0.7;
 const FADE_EASE = 2.8;
+const GLIDE_PACE = 2;
 
 const FIRST_WAVE = 0.5;
 const FIRST_PULSE = 3.2;
@@ -145,7 +146,7 @@ export class Flight implements World {
   private flowed = 0;
   private flowHeading = settings.flow < 0 ? 0 : 1;
   private pulseHeading = settings.pulseSpeed < 0 ? 0 : 1;
-  private momentum = new Momentum();
+  private momentum = new Momentum(GLIDE_PACE);
 
   constructor() {
     this.ridges = Array.from({ length: settings.density }, (_, rank) => raise(settings.density - 1 - rank));

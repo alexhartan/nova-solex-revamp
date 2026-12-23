@@ -4,18 +4,13 @@ import { AXIS_SLOPE, DESIGN_HEIGHT, DESIGN_WIDTH } from './data';
 
 const HALF_TURN = Math.PI;
 
-const shortest = (from: number, to: number) => {
-  const difference = to - from;
-  return difference - 2 * HALF_TURN * Math.round(difference / (2 * HALF_TURN));
-};
-
-const requested = () => ((settings.angle - DESIGN_ANGLE) * HALF_TURN) / 180;
+const radians = (degrees: number) => (degrees * HALF_TURN) / 180;
 
 export class Tilt {
   private width = DESIGN_WIDTH;
   private height = DESIGN_HEIGHT;
-  private turn = requested();
-  private level = HALF_TURN * Math.round(this.turn / HALF_TURN);
+  private turn = radians(settings.angle - DESIGN_ANGLE);
+  private end = radians(settings.endAngle);
 
   resize(width: number, height: number) {
     this.width = width;
@@ -23,12 +18,12 @@ export class Tilt {
   }
 
   follow(share: number) {
-    this.turn += shortest(this.turn, requested()) * share;
-    this.level += shortest(this.level, HALF_TURN * Math.round(requested() / HALF_TURN)) * share;
+    this.turn += (radians(settings.angle - DESIGN_ANGLE) - this.turn) * share;
+    this.end += (radians(settings.endAngle) - this.end) * share;
   }
 
   frame(opened: number) {
-    const angle = mix(this.rotation(), this.level, opened);
+    const angle = mix(this.rotation(), this.end, opened);
     return { angle, ...this.cover(angle) };
   }
 
