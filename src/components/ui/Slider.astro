@@ -1,0 +1,32 @@
+---
+import { display, type Control } from '../../scripts/scene/controls';
+
+type Props = Control;
+
+const { name, label, min, max, step, value, unit, mouseOnly } = Astro.props;
+const shown = display(value, unit);
+---
+
+<div class:list={['relative h-11', mouseOnly && 'not-any-pointer-fine:hidden']}>
+  <div class="text-label flex justify-between">
+    <label for={name} class="opacity-80">
+      {label}
+    </label>
+    <span data-readout aria-hidden="true" class="tabular-nums">
+      {shown}
+    </span>
+  </div>
+  <input
+    type="range"
+    id={name}
+    name={name}
+    min={min}
+    max={max}
+    step={step}
+    value={value}
+    data-unit={unit}
+    aria-valuetext={shown}
+    class="slider absolute inset-0 size-full"
+    style={`--fill: ${((value - min) / (max - min)) * 100}%`}
+  />
+</div>

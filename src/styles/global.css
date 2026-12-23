@@ -33,6 +33,8 @@
   --container-lede: 26.5rem;
   --container-title: 10.6em;
   --container-note: 25rem;
+  --container-panel: 16rem;
+  --spacing-panel-body: calc(100svh - 8rem);
 
   --radius-control: 0.25rem;
 
@@ -54,6 +56,38 @@
     from {
       opacity: 0;
     }
+  }
+}
+
+@utility slider {
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+
+  &::-webkit-slider-runnable-track {
+    height: 1px;
+    background: linear-gradient(to right, currentColor var(--fill), color-mix(in srgb, currentColor 35%, transparent) var(--fill));
+  }
+
+  &::-moz-range-track {
+    height: 1px;
+    background: linear-gradient(to right, currentColor var(--fill), color-mix(in srgb, currentColor 35%, transparent) var(--fill));
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 3px;
+    height: 11px;
+    margin-top: -5px;
+    background: currentColor;
+  }
+
+  &::-moz-range-thumb {
+    width: 3px;
+    height: 11px;
+    border: 0;
+    border-radius: 0;
+    background: currentColor;
   }
 }
 

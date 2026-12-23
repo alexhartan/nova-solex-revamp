@@ -21,8 +21,9 @@ uniform vec2 uStretch;
 uniform float uTime;
 uniform int uCount;
 uniform float uScales[${MAX_RIDGES}];
-uniform vec4 uCalm;
+uniform vec4 uCalm[2];
 uniform float uFade;
+uniform float uGlow;
 
 out vec4 outColor;
 
@@ -34,6 +35,7 @@ const float X_SPAN = ${float(X_END - X_START)};
 const float NODE_STEP = X_SPAN / float(NODES - 1);
 const float KNOTS = ${float(KNOTS)};
 const float READABLE_LUMINANCE = 0.16;
+const float SWELLING = 0.55;
 const vec3 INK = vec3(9.0 / 255.0);
 const float RAMP_START = ${float(RAMP_START)};
 const float RAMP_STEP = ${float(RAMP_STEP)};
@@ -59,8 +61,9 @@ void main() {
   vec4 hermite = vec4(2.0 * t3 - 3.0 * t2 + 1.0, (t3 - 2.0 * t2 + t) * NODE_STEP, 3.0 * t2 - 2.0 * t3, (t3 - t2) * NODE_STEP);
   vec4 slopeWeights = vec4(6.0 * t2 - 6.0 * t, (3.0 * t2 - 4.0 * t + 1.0) * NODE_STEP, 6.0 * t - 6.0 * t2, (3.0 * t2 - 2.0 * t) * NODE_STEP) / NODE_STEP;
 
-  vec2 toCalm = max(uCalm.xy - p, p - uCalm.zw);
-  float calm = 1.0 - smoothstep(0.0, 90.0, max(toCalm.x, toCalm.y));
+  vec2 toText = max(uCalm[0].xy - p, p - uCalm[0].zw);
+  vec2 toLogo = max(uCalm[1].xy - p, p - uCalm[1].zw);
+  float calm = max(1.0 - smoothstep(0.0, 90.0, max(toText.x, toText.y)), 0.8 - 0.8 * smoothstep(0.0, 60.0, max(toLogo.x, toLogo.y)));
   float liveliness = 1.0 - 0.75 * calm;
 
   float energy = 0.0;
@@ -71,8 +74,9 @@ void main() {
     vec4 span = vec4(a.x, a.y, b.x, b.y);
     float slope = dot(span, slopeWeights) * uStretch.y / uStretch.x;
     float tilt = inversesqrt(1.0 + slope * slope);
-    float offset = (p.y - dot(span, hermite)) * uStretch.y * tilt / uScales[i];
     float charge = mix(a.z, b.z, t);
+    float lift = max(charge, 0.0) * liveliness;
+    float offset = (p.y - dot(span, hermite)) * uStretch.y * tilt / (uScales[i] * (1.0 + SWELLING * min(lift, 1.0)));
     float wash = mix(a.w, b.w, t);
     vec4 profile = texture(uProfiles, vec2(profileAt, (float(i) + 0.5) / MAX_RIDGES));
 
@@ -84,10 +88,10 @@ void main() {
     vec3 glow = exp(vec3(up / 2.6 - down / 24.0, (up - down) / 11.0, up / 60.0 - down / 75.0));
 
     float presence = dot(profile, vec4(1.0));
-    float lit = max(charge, 0.0) * liveliness * clamp(presence * 2.2 + wash, 0.8, 1.0);
+    float lit = lift * clamp(presence * 2.2 + wash, 0.8, 1.0);
     float gain = 1.0 + min(charge, 0.0) + 0.12 * lit;
-    energy += gain * (dot(profile, vec4(line, exp(-core * core), glow.xy)) + wash * glow.z);
-    energy += lit * (0.42 * line + dot(glow, vec3(0.2, 0.16, 0.06)) / (1.0 + 2.4 * presence));
+    energy += gain * (dot(profile.xy, vec2(line, exp(-core * core))) + uGlow * (dot(profile.zw, glow.xy) + wash * glow.z));
+    energy += lit * (0.42 * line + uGlow * dot(glow, vec3(0.2, 0.16, 0.06)) / (1.0 + 2.4 * presence));
   }
 
   float hueAt = p.x - X_START + ${float(HUE_TILT)} * (p.y - 348.35);

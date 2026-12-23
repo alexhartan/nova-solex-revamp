@@ -1,3 +1,5 @@
+export type Program = Awaited<ReturnType<typeof compile>>;
+
 export const compile = async (gl: WebGL2RenderingContext, vertexShader: string, fragmentShader: string) => {
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const program = gl.createProgram();
@@ -18,8 +20,9 @@ export const compile = async (gl: WebGL2RenderingContext, vertexShader: string, 
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     throw new Error(gl.getProgramInfoLog(program) ?? 'Shader link failed');
   }
-  gl.useProgram(program);
-  return (name: string) => gl.getUniformLocation(program, name);
+  const use = () => gl.useProgram(program);
+  use();
+  return { use, uniform: (name: string) => gl.getUniformLocation(program, name) };
 };
 
 export const createTexture = (gl: WebGL2RenderingContext, unit: number, filter: number, wrap: number = gl.CLAMP_TO_EDGE) => {

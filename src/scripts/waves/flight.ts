@@ -1,15 +1,17 @@
 import { mix, smoothstep } from '../scene/math';
 import { Momentum } from '../scene/momentum';
 import type { World } from '../scene/stage';
+import { settings } from './controls';
 import { KNOTS, PROFILES, X_END, X_START } from './data';
 
 export const DESIGN_WIDTH = 1440;
 export const DESIGN_HEIGHT = 700;
 export const NODES = 160;
-export const MAX_RIDGES = 14;
+export const MAX_RIDGES = 26;
 
-const RIDGE_INTERVAL = 3;
 const FLIGHT_SECONDS = 36;
+const USUAL_SPACING = 3;
+const SETTLE = 2.6;
 const FLIGHT_SPEED = 1.35;
 
 const AXIS_X = 760;
@@ -19,7 +21,17 @@ const PINCH = 340;
 const HORIZON_REACH = -190;
 const EXIT_REACH = 360;
 const PERSPECTIVE = 0.9;
-const SWELL = 5;
+const SLACK = 0.6;
+const SWELL = 9;
+const RIPPLE = 4;
+
+const STREAKS = 1.15;
+const STREAK_PACE = 0.35;
+const STREAK_LIGHT = 1.2;
+const STREAK_SHADE = 0.34;
+const PLANE_FLOW = 0.45;
+const PLANE_LIGHT = 0.6;
+const PLANE_BRIGHTEST = 0.46;
 
 const LEVEL_FLOOR = 849;
 const LEVEL_DROP = 909;
@@ -37,6 +49,7 @@ const OVERSPREAD = 0.7;
 const FADE_EASE = 2.8;
 
 const FIRST_WAVE = 0.5;
+const FIRST_PULSE = 3.2;
 const WAVE_INTERVAL_MIN = 9;
 const WAVE_INTERVAL_MAX = 12;
 const WAVE_CROSSING = 1.6;
@@ -58,6 +71,7 @@ const MAX_WASH = 0.45;
 const CHARACTERS = [11, 7, 9, 5, 4, 3, 1, 6, 9, 4, 3, 11, 7, 5, 10];
 
 interface Ridge {
+  index: number;
   age: number;
   look: number;
   phase: number;
@@ -72,6 +86,22 @@ interface Light {
 }
 
 const between = (min: number, max: number) => mix(min, max, Math.random());
+
+const noise = (a: number, b: number) => {
+  const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+const streakAt = (place: number, seed: number) => {
+  const cell = Math.floor(place);
+  const within = place - cell;
+  return noise(cell, seed) ** 1.25 * smoothstep(0, 0.62, within) * (1 - smoothstep(0.76, 0.98, within));
+};
+
+const raise = (index: number): Ridge => {
+  const character = ((index % CHARACTERS.length) + CHARACTERS.length) % CHARACTERS.length;
+  return { index, age: 0, look: CHARACTERS[character] ?? 1, phase: index * -0.32, pulses: 0 };
+};
 
 const reachAt = (progress: number) => mix(HORIZON_REACH, EXIT_REACH, Math.expm1(PERSPECTIVE * progress) / Math.expm1(PERSPECTIVE));
 
@@ -97,15 +127,19 @@ export class Flight implements World {
 
   private ridges: Ridge[] = [];
   private waves: Light[] = [];
-  private pulse: Light | null = null;
-  private nextWave = FIRST_WAVE;
-  private nextPulse = 3.2;
-  private lastWave = 0;
-  private launched = 0;
+  private pulses: Light[] = [];
+  private untilWave = FIRST_WAVE;
+  private untilPulse = FIRST_PULSE;
+  private lastWave = -FLIGHT_SECONDS;
+  private spacing = FLIGHT_SECONDS / settings.density;
+  private lead = 0.5;
+  private curvature = settings.curvature;
+  private flowed = 0;
   private momentum = new Momentum();
 
   constructor() {
-    for (let age = FLIGHT_SECONDS - RIDGE_INTERVAL / 2; age > 0; age -= RIDGE_INTERVAL) this.launch(age);
+    this.ridges = Array.from({ length: settings.density }, (_, rank) => raise(settings.density - 1 - rank));
+    this.space();
     this.write();
   }
 
@@ -134,60 +168,68 @@ export class Flight implements World {
   advance(step: number) {
     this.time += step;
     this.momentum.follow(this.scrolled, step);
-    const travelled = step * FLIGHT_SPEED * mix(1, LEVEL_PACE, this.opened);
-    for (const ridge of this.ridges) ridge.age += travelled;
-    this.ridges = this.ridges.filter((ridge) => ridge.age < FLIGHT_SECONDS);
-    const newest = this.ridges[0]?.age ?? RIDGE_INTERVAL;
-    if (newest >= RIDGE_INTERVAL) this.launch(newest - RIDGE_INTERVAL);
+    const settled = 1 - Math.exp(-step * SETTLE);
+    this.spacing += (FLIGHT_SECONDS / settings.density - this.spacing) * settled;
+    this.curvature += (settings.curvature - this.curvature) * settled;
+    this.flowed += step * settings.flow;
+    this.lead += (step * FLIGHT_SPEED * settings.drift * mix(1, LEVEL_PACE, this.opened)) / this.spacing;
+    for (; this.lead >= 1; this.lead--) this.ridges.unshift(raise((this.ridges[0]?.index ?? 0) + 1));
+    this.space();
     this.advanceLights(step);
     this.write();
   }
 
-  private launch(age: number) {
-    const index = this.launched++;
-    this.ridges.unshift({ age, look: CHARACTERS[index % CHARACTERS.length] ?? 1, phase: index * -0.32, pulses: 0 });
+  private space() {
+    const fitting = Math.min(Math.ceil(FLIGHT_SECONDS / this.spacing - this.lead), MAX_RIDGES);
+    while (this.ridges.length < fitting) this.ridges.push(raise((this.ridges.at(-1)?.index ?? 0) - 1));
+    this.ridges.length = fitting;
+    this.ridges.forEach((ridge, rank) => (ridge.age = (rank + this.lead) * this.spacing));
   }
 
   private advanceLights(step: number) {
-    const end = X_END + LIGHT_TAIL * 2.5;
-    for (const wave of this.waves) wave.x += wave.speed * step;
-    this.waves = this.waves.filter((wave) => wave.x < end);
-    if (this.time >= this.nextWave) {
-      const speed = DESIGN_WIDTH / WAVE_CROSSING;
-      this.ridges.forEach((ridge, rank) => this.waves.push({ ridge, x: WAVE_START - rank * WAVE_STAGGER, speed, strength: WAVE_STRENGTH }));
+    const { pulseFrequency, pulseSpeed } = settings;
+    const travelling = ({ x }: Light) => x < X_END + LIGHT_TAIL * 2.5;
+    for (const light of [...this.waves, ...this.pulses]) light.x += light.speed * pulseSpeed * step;
+    this.waves = this.waves.filter(travelling);
+    this.pulses = this.pulses.filter(travelling);
+
+    this.untilWave -= step * pulseFrequency;
+    if (this.untilWave <= 0) {
+      const stagger = (WAVE_STAGGER * this.spacing) / USUAL_SPACING;
+      this.ridges.forEach((ridge, rank) =>
+        this.waves.push({ ridge, x: WAVE_START - rank * stagger, speed: DESIGN_WIDTH / WAVE_CROSSING, strength: WAVE_STRENGTH }),
+      );
       this.lastWave = this.time;
-      this.nextWave = this.time + between(WAVE_INTERVAL_MIN, WAVE_INTERVAL_MAX);
+      this.untilWave = between(WAVE_INTERVAL_MIN, WAVE_INTERVAL_MAX);
     }
 
-    if (this.pulse) {
-      this.pulse.x += this.pulse.speed * step;
-      if (this.pulse.x < end) return;
-      this.pulse = null;
-      this.nextPulse = this.time + between(PULSE_PAUSE_MIN, PULSE_PAUSE_MAX);
-    }
-    if (this.time < this.nextPulse || this.time - this.lastWave < WAVE_CROSSING * 1.5) return;
+    if (this.pulses.length >= Math.ceil(pulseFrequency)) return;
+    this.untilPulse -= step * pulseFrequency;
+    if (this.untilPulse > 0 || this.time - this.lastWave < (WAVE_CROSSING * 1.5) / pulseSpeed) return;
     const visible = this.ridges.filter(({ age }) => age > FLIGHT_SECONDS * PULSE_EARLIEST && age < FLIGHT_SECONDS * PULSE_LATEST);
     const fewest = Math.min(...visible.map((ridge) => ridge.pulses));
     const waiting = visible.filter((ridge) => ridge.pulses === fewest);
     const ridge = waiting[Math.floor(Math.random() * waiting.length)];
     if (!ridge) return;
     ridge.pulses++;
-    this.pulse = { ridge, x: WAVE_START, speed: DESIGN_WIDTH / between(PULSE_CROSSING_MIN, PULSE_CROSSING_MAX), strength: PULSE_STRENGTH };
+    this.pulses.push({ ridge, x: WAVE_START, speed: DESIGN_WIDTH / between(PULSE_CROSSING_MIN, PULSE_CROSSING_MAX), strength: PULSE_STRENGTH });
+    this.untilPulse = between(PULSE_PAUSE_MIN, PULSE_PAUSE_MAX);
   }
 
   private write() {
     this.ridges.forEach((ridge, row) => this.writeRidge(ridge, row));
-    for (const light of this.waves) this.writeLight(light);
-    if (this.pulse) this.writeLight(this.pulse);
+    for (const light of [...this.waves, ...this.pulses]) this.writeLight(light);
   }
 
-  private writeRidge({ age, look, phase }: Ridge, row: number) {
-    const { journey, nodes, opened, time } = this;
+  private writeRidge({ age, index, look, phase }: Ridge, row: number) {
+    const { curvature, flowed, journey, nodes, opened, time } = this;
     const progress = age / FLIGHT_SECONDS;
     const reach = reachAt(progress);
-    const levelHeight = LEVEL_FLOOR - LEVEL_DROP * LEVEL_RATIO ** (age / RIDGE_INTERVAL) * (1 + OVERSPREAD * journey ** TURN_EASE);
+    const levelHeight = LEVEL_FLOOR - LEVEL_DROP * LEVEL_RATIO ** (age / USUAL_SPACING) * (1 + OVERSPREAD * journey ** TURN_EASE);
     const down = Math.min(Math.max(levelHeight / DESIGN_HEIGHT, 0), 1);
-    const gain = mix(brightness(progress), mix(LEVEL_DIMMEST, LEVEL_BRIGHTEST, down), opened);
+    const gain = mix(brightness(progress), mix(LEVEL_DIMMEST, LEVEL_BRIGHTEST, down), opened) * Math.min(Math.sqrt(this.spacing / USUAL_SPACING), 1.15);
+    const pace = STREAK_PACE * mix(0.8, 1.25, noise(index, 3));
+    const start = 10 * noise(index, 7);
     const evenness = LEVEL_EVENNESS * opened;
     const axisX = AXIS_X + 36 * Math.sin(time * 0.13);
     const slope = AXIS_SLOPE * (1 + 0.05 * Math.sin(time * 0.17));
@@ -199,16 +241,20 @@ export class Flight implements World {
       const along = n / (NODES - 1);
       const across = X_START + n * NODE_STEP - axisX;
       const flare = Math.hypot(1, across / PINCH);
-      const swell = SWELL * Math.sin(along * 3.4 - time * 0.35 + phase);
-      const slanted = AXIS_Y + slope * across + reach * flare + swell;
-      const level = levelHeight + LEVEL_BOW * reach * flare + swell;
+      const bend = 1 + curvature * (flare - 1) + (1 - curvature) * SLACK;
+      const swell = SWELL * Math.sin(along * 3.4 - flowed * 0.8 + phase) + RIPPLE * Math.sin(along * 7.3 - flowed * 1.3 + phase * 2.1);
+      const slanted = AXIS_Y + slope * across + reach * bend + swell;
+      const level = levelHeight + LEVEL_BOW * reach * bend + swell;
+      const streak = streakAt(along * STREAKS - flowed * pace + start, index);
+      const tide = Math.sin(along * 4.1 - flowed * 0.95 + phase * 4.7);
       const at = (row * NODES + n) * 4;
       nodes[at] = mix(slanted, level, turnAt(journey, TURN_EASE + TURN_LAG * (1 - along)) + OVERTURN * journey ** 3);
-      nodes[at + 2] = 0.14 * Math.sin(along * 8.2 - time * 0.7 + phase * 5.7);
+      nodes[at + 2] = mix(-STREAK_SHADE, STREAK_LIGHT, streak);
       const knot = along * (KNOTS - 1);
       const left = Math.min(Math.floor(knot), KNOTS - 2);
       const local = Math.min(mix(wash.knots[left]!, wash.knots[left + 1]!, smoothstep(0, 1, knot - left)), MAX_WASH);
-      nodes[at + 3] = mix(local, wash.mean, evenness) * gain;
+      nodes[at + 3] = mix(local, wash.mean, evenness) * gain * (1 + PLANE_FLOW * tide + PLANE_LIGHT * streak);
+      nodes[at + 3] = PLANE_BRIGHTEST * Math.tanh(nodes[at + 3]! / PLANE_BRIGHTEST);
     }
     for (let n = 0; n < NODES; n++) {
       const left = Math.max(n - 1, 0);
@@ -231,7 +277,9 @@ export class Flight implements World {
     for (let n = 0; n < NODES; n++) {
       const distance = X_START + n * NODE_STEP - x;
       const shape = distance > 0 ? Math.exp(-((distance / LIGHT_HEAD) ** 2)) : Math.exp(distance / LIGHT_TAIL);
-      this.nodes[(row * NODES + n) * 4 + 2]! += presence * shape;
+      const at = (row * NODES + n) * 4 + 2;
+      const charge = this.nodes[at]!;
+      this.nodes[at] = mix(charge, Math.max(charge, presence), shape);
     }
   }
 }

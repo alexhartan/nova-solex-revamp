@@ -1,8 +1,9 @@
 import { mix, smoothstep } from '../scene/math';
 import { Momentum } from '../scene/momentum';
 import type { World } from '../scene/stage';
+import { settings } from './controls';
 
-const DESIGN_WIDTH = 1440;
+export const DESIGN_WIDTH = 1440;
 const DESIGN_HEIGHT = 760;
 const RADIUS_TO_WIDTH = 1.0055;
 const TALL_SCREEN_SHARE = 0.6;
@@ -23,6 +24,11 @@ const DAYLIGHT_FRONT = 0.6;
 const GLOW_START = 0.1;
 const GLOW_END = 0.5;
 
+const LEAN_RATE = 3.4;
+const LEAN_HELD = 0.35;
+const LEAN_RELEASED = 0.7;
+const PARTICLE_PACE = 24;
+
 const TEXT_RISE = 1.15;
 const TEXT_EASE = 1.5;
 const TEXT_LEAD = 0.08;
@@ -39,15 +45,22 @@ export class Dawn implements World {
   spread = 0;
   line = 0;
   sky = 0;
-  sunHeight = 0;
+  source = 0;
+  sunX = 0;
+  sunY = 0;
   sunRadius = 1;
   sunGlow = 0;
   front = FRONT_START;
+  drifted = 0;
+  climbed = 0;
+  pointer = 0;
 
   private momentum = new Momentum();
   private width = 1;
   private height = 1;
   private horizon = 0;
+  private pull = 0;
+  private lean = 0;
 
   get journey() {
     return this.momentum.journey;
@@ -63,6 +76,10 @@ export class Dawn implements World {
 
   get dissolve() {
     return smoothstep(DISSOLVE_START, DISSOLVE_END, this.textJourney);
+  }
+
+  get spanned() {
+    return Math.asin(Math.min(this.width / 2 / this.radius, 1)) * 1.1;
   }
 
   private get textJourney() {
@@ -85,6 +102,11 @@ export class Dawn implements World {
 
   advance(step: number) {
     this.time += step;
+    this.drifted += step * settings.aurora;
+    this.climbed += step * PARTICLE_PACE * settings.rise;
+    const share = 1 - Math.exp(-step * LEAN_RATE);
+    this.pull += (this.pointer * settings.follow - this.pull) * share;
+    this.lean += (this.pull - this.lean) * share;
     this.momentum.follow(this.scrolled, step);
     this.update();
   }
@@ -101,7 +123,11 @@ export class Dawn implements World {
     this.radius = Math.max(width * RADIUS_TO_WIDTH, scale * DESIGN_HEIGHT) * zoom;
     this.apex = this.horizon + height * HORIZON_FALL * journey ** HORIZON_EASE + ARRIVAL_RISE * scale * (1 - arrival) ** 3;
     this.sunRadius = SUN_RADIUS * this.unit;
-    this.sunHeight = this.apex - this.sunRadius * mix(SUN_HIDDEN, SUN_RISEN, smoothstep(0.08, 0.85, journey));
+    const held = 1 - smoothstep(LEAN_HELD, LEAN_RELEASED, journey);
+    this.source = Math.asin(Math.min(Math.max((this.lean * held * width) / 2 / this.radius, -1), 1));
+    const sunAltitude = this.radius + this.sunRadius * mix(SUN_HIDDEN, SUN_RISEN, smoothstep(0.08, 0.85, journey));
+    this.sunX = width / 2 + Math.sin(this.source) * sunAltitude;
+    this.sunY = this.apex + this.radius - Math.cos(this.source) * sunAltitude;
     this.front = mix(FRONT_START, FRONT_END, journey);
     this.sunGlow = smoothstep(GLOW_START, GLOW_END, journey);
   }

@@ -1,12 +1,13 @@
 import { clearing } from '../scene/clearing';
 import { compile, createTexture } from '../scene/gl';
 import { mountStage, type Mount, type Renderer } from '../scene/stage';
+import { settings } from './controls';
 import { KNOTS, RAMP } from './data';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, Flight, MAX_RIDGES, NODES } from './flight';
 import { fragmentShader, vertexShader } from './shaders';
 
 const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, section: HTMLElement, flight: Flight): Promise<Renderer> => {
-  const uniform = await compile(gl, vertexShader, fragmentShader);
+  const { uniform } = await compile(gl, vertexShader, fragmentShader);
 
   createTexture(gl, 0, gl.NEAREST);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NODES, MAX_RIDGES, 0, gl.RGBA, gl.FLOAT, flight.nodes);
@@ -27,7 +28,9 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
   const scales = uniform('uScales');
   const calm = uniform('uCalm');
   const fade = uniform('uFade');
-  const calmArea = section.querySelector('[data-calm]');
+  const glow = uniform('uGlow');
+  const calmAreas = [...document.querySelectorAll('[data-calm]'), ...document.querySelectorAll('header svg')].slice(0, 2);
+  const calmBoxes = new Float32Array(8).fill(-9999);
   const blocks = [...section.querySelectorAll<HTMLElement>('[data-clears]')];
   let restingTops: number[] = [];
 
@@ -42,20 +45,13 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
 
   const followText = () => {
     const bounds = canvas.getBoundingClientRect();
-    const text = calmArea?.getBoundingClientRect();
-    if (text) {
-      const scaleX = DESIGN_WIDTH / bounds.width;
-      const scaleY = DESIGN_HEIGHT / bounds.height;
-      gl.uniform4f(
-        calm,
-        (text.left - bounds.left) * scaleX,
-        (text.top - bounds.top) * scaleY,
-        (text.right - bounds.left) * scaleX,
-        (text.bottom - bounds.top) * scaleY,
-      );
-    } else {
-      gl.uniform4f(calm, -9999, -9999, -9998, -9998);
-    }
+    const scaleX = DESIGN_WIDTH / bounds.width;
+    const scaleY = DESIGN_HEIGHT / bounds.height;
+    calmAreas.forEach((area, i) => {
+      const { left, top, right, bottom } = area.getBoundingClientRect();
+      calmBoxes.set([(left - bounds.left) * scaleX, (top - bounds.top) * scaleY, (right - bounds.left) * scaleX, (bottom - bounds.top) * scaleY], i * 4);
+    });
+    gl.uniform4fv(calm, calmBoxes);
     const tops = blocks.map((block) => block.getBoundingClientRect().top);
     blocks.forEach((block, i) => block.style.setProperty('--clear', `${clearing(restingTops[i] ?? 0, tops[i] ?? 0)}`));
   };
@@ -70,11 +66,14 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
     gl.uniform1i(count, flight.count);
     gl.uniform1fv(scales, flight.scales);
     gl.uniform1f(fade, flight.fade);
+    gl.uniform1f(glow, settings.glow);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
   return { resize, draw };
 };
+
+export { settings };
 
 export const mount: Mount = (canvas, section) => {
   const flight = new Flight();

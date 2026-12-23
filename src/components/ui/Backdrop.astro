@@ -17,22 +17,26 @@ const { scene } = Astro.props;
 </div>
 
 <script>
+  import { bindPanel } from '../../scripts/scene/panel';
   import type { Mount } from '../../scripts/scene/stage';
 
-  const scenes: Record<string, () => Promise<{ mount: Mount }>> = {
+  const scenes: Record<string, () => Promise<{ mount: Mount; settings: Record<string, number> }>> = {
     waves: () => import('../../scripts/waves'),
     sunrise: () => import('../../scripts/sunrise'),
   };
   const canvas = document.querySelector<HTMLCanvasElement>('[data-backdrop]');
   const section = canvas?.closest<HTMLElement>('[data-scene]');
+  const panel = document.querySelector<HTMLDetailsElement>('[data-controls]');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 
   const start = async () => {
     const load = scenes[canvas?.dataset.backdrop ?? ''];
     if (!canvas || !section || !load) return;
     try {
-      const { mount } = await load();
+      const { mount, settings } = await load();
+      if (panel) bindPanel(panel, settings);
       await mount(canvas, section);
+      if (panel) panel.hidden = false;
     } catch (error) {
       console.warn('Backdrop disabled:', error);
       section.dataset.static = '';

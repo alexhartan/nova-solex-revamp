@@ -1,9 +1,10 @@
-import { compile, createTexture } from '../scene/gl';
+import { compile, createTexture, type Program } from '../scene/gl';
 import { clearing } from '../scene/clearing';
 import { mix } from '../scene/math';
 import { mountStage, type Mount, type Renderer } from '../scene/stage';
-import { Dawn } from './dawn';
-import { fragmentShader, vertexShader } from './shaders';
+import { Dawn, DESIGN_WIDTH } from './dawn';
+import { settings } from './controls';
+import { fragmentShader, particleFragmentShader, particleVertexShader, vertexShader } from './shaders';
 
 const PINE = [5, 74, 55];
 const GREEN = [8, 121, 87];
@@ -33,39 +34,81 @@ const rampPixels = () => {
 };
 
 const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, dawn: Dawn): Promise<Renderer> => {
-  const uniform = await compile(gl, vertexShader, fragmentShader);
+  const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
 
-  const resolution = uniform('uResolution');
-  const view = uniform('uView');
-  const horizon = uniform('uHorizon');
-  const limb = uniform('uLimb');
-  const arrival = uniform('uArrival');
-  const sun = uniform('uSun');
-  const time = uniform('uTime');
+  const place = ({ uniform }: Program) => ({
+    view: uniform('uView'),
+    horizon: uniform('uHorizon'),
+    limb: uniform('uLimb'),
+    source: uniform('uSource'),
+    time: uniform('uTime'),
+    drift: uniform('uDrift'),
+  });
+  const scenery = [
+    { program: sky, at: place(sky) },
+    { program: dust, at: place(dust) },
+  ];
+  const resolution = sky.uniform('uResolution');
+  const arrival = sky.uniform('uArrival');
+  const sun = sky.uniform('uSun');
+  const front = sky.uniform('uFront');
+  const climbed = dust.uniform('uClimbed');
+  const spanned = dust.uniform('uSpanned');
+  const size = dust.uniform('uSize');
+  const presence = dust.uniform('uPresence');
+  const pixels = dust.uniform('uPixels');
+  const headline = dust.uniform('uHeadline');
+  let crowd = 1;
   const line = section.querySelector<HTMLElement>('[data-horizon]');
   const heading = section.querySelector('h1');
   let textHeight = 0;
-  let headingTop = 0;
+  let headingBox: [number, number, number, number] = [0, 0, 0, 0];
+  let rise = 0;
 
   return {
-    resize: ({ width, height }) => {
+    resize: ({ left, top, width, height }) => {
       const horizonTop = line?.offsetHeight ?? height * 0.55;
       textHeight = line?.parentElement?.clientHeight ?? height;
-      headingTop = heading?.offsetTop ?? 0;
+      const box = heading?.getBoundingClientRect();
+      if (box) headingBox = [box.left - left, box.top - top - rise, box.right - left, box.bottom - top - rise];
       dawn.resize(width, height, horizonTop);
+      crowd = Math.min(width / (DESIGN_WIDTH * dawn.scale), 1);
+      for (const { program, at } of scenery) {
+        program.use();
+        gl.uniform2f(at.view, width, height);
+        gl.uniform2f(at.horizon, horizonTop, dawn.scale);
+      }
+      gl.uniform1f(pixels, gl.drawingBufferWidth / width);
+      sky.use();
       gl.uniform2f(resolution, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      gl.uniform2f(view, width, height);
-      gl.uniform2f(horizon, horizonTop, dawn.scale);
     },
     draw: () => {
-      gl.uniform3f(limb, dawn.apex, dawn.radius, dawn.unit);
+      rise = -dawn.textRise * textHeight;
+      const [headingLeft, headingTop, headingRight, headingBottom] = headingBox;
+      for (const { program, at } of scenery) {
+        program.use();
+        gl.uniform3f(at.limb, dawn.apex, dawn.radius, dawn.unit);
+        gl.uniform1f(at.source, dawn.source);
+        gl.uniform1f(at.time, dawn.time);
+        gl.uniform1f(at.drift, dawn.drifted);
+      }
+      sky.use();
       gl.uniform3f(arrival, dawn.spread, dawn.line, dawn.sky);
-      gl.uniform4f(sun, dawn.sunHeight, dawn.sunRadius, dawn.front, dawn.sunGlow);
-      gl.uniform1f(time, dawn.time);
+      gl.uniform4f(sun, dawn.sunX, dawn.sunY, dawn.sunRadius, dawn.sunGlow);
+      gl.uniform1f(front, dawn.front);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      const rise = -dawn.textRise * textHeight;
+      dust.use();
+      gl.uniform1f(climbed, dawn.climbed);
+      gl.uniform1f(spanned, dawn.spanned);
+      gl.uniform1f(size, settings.size);
+      gl.uniform1f(presence, dawn.sky);
+      gl.uniform4f(headline, headingLeft, headingTop + rise, headingRight, headingBottom + rise);
+      gl.enable(gl.BLEND);
+      gl.drawArrays(gl.POINTS, 0, Math.round(settings.particles * crowd));
+      gl.disable(gl.BLEND);
       section.style.setProperty('--rise', `${rise.toFixed(1)}px`);
       section.style.setProperty('--rise-note', `${(rise * NOTE_RISE).toFixed(1)}px`);
       section.style.setProperty('--clear', `${clearing(headingTop, headingTop + rise)}`);
@@ -83,11 +126,20 @@ const cueText = (section: HTMLElement) => {
   }
 };
 
+export { settings };
+
 export const mount: Mount = async (canvas, section) => {
   const dawn = new Dawn();
   section.addEventListener('focusin', ({ target }) => {
     if (dawn.journey > 0.01 && (target as Element).matches(':focus-visible')) section.scrollIntoView();
   });
+  window.addEventListener(
+    'pointermove',
+    ({ clientX, pointerType }) => {
+      if (pointerType === 'mouse') dawn.pointer = (clientX / window.innerWidth) * 2 - 1;
+    },
+    { passive: true },
+  );
   await mountStage(canvas, section, dawn, (gl) => createRenderer(gl, section, dawn));
   cueText(section);
 };
