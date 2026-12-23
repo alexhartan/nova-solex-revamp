@@ -43,7 +43,13 @@ const createRenderer = async (
   const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
-  const { smudge } = dawn;
+  const { smudge, weave } = dawn;
+  if (weave) {
+    createTexture(gl, 2, gl.LINEAR, gl.REPEAT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, weave.width, weave.height, 0, gl.RED, gl.UNSIGNED_BYTE, weave.pixels);
+    sky.use();
+    gl.uniform1i(sky.uniform('uWeave'), 2);
+  }
   const uploadSmudge = () => {
     if (smudge) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, smudge.size, smudge.size, 0, gl.RG, gl.FLOAT, smudge.field);
   };
@@ -75,6 +81,8 @@ const createRenderer = async (
   const sun = sky.uniform('uSun');
   const front = sky.uniform('uFront');
   const fill = sky.uniform('uFill');
+  const spin = sky.uniform('uSpin');
+  const energy = sky.uniform('uEnergy');
   const climbed = dust.uniform('uClimbed');
   const spanned = dust.uniform('uSpanned');
   const size = dust.uniform('uSize');
@@ -124,6 +132,8 @@ const createRenderer = async (
       gl.uniform4f(sun, dawn.sunX, dawn.sunY, dawn.sunRadius, dawn.sunGlow);
       gl.uniform1f(front, dawn.front);
       gl.uniform1f(fill, dawn.fill);
+      gl.uniform1f(spin, dawn.spun);
+      gl.uniform1f(energy, dawn.energy);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       dust.use();
       gl.uniform1f(climbed, dawn.climbed);

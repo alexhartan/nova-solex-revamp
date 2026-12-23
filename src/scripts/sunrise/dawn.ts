@@ -43,6 +43,12 @@ export interface Displacement {
   field: Float32Array;
 }
 
+export interface Weave {
+  width: number;
+  height: number;
+  pixels: Uint8Array;
+}
+
 export class Dawn implements World {
   scrolled = 0;
   time = 0;
@@ -65,8 +71,11 @@ export class Dawn implements World {
   wrap = 0;
   grain = 1;
   fill = 0;
+  spun = 0;
+  energy = 1;
   pointer: number | undefined;
   smudge?: Displacement;
+  weave?: Weave;
 
   protected opening = 1;
   protected width = 1;
