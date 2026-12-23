@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Picture } from 'astro:assets';
+import artwork from '../../assets/hero-sunrise.png';
+import Backdrop from '../ui/Backdrop.astro';
+import Button from '../ui/Button.astro';
+
+type Props = CollectionEntry<'pages'>['data']['hero'];
+
+const { heading, lede, cta } = Astro.props;
+---
+
+<section data-scene class="motion-safe:not-noscript:not-data-static:h-scene">
+  <div class="motion-safe:not-noscript:not-in-data-static:min-h-lvh sticky top-0 isolate min-h-svh overflow-hidden">
+    <Backdrop scene="sunrise">
+      <Picture
+        src={artwork}
+        alt=""
+        formats={['avif', 'webp']}
+        widths={[960, 1440, 1920, 2400]}
+        sizes="max(100vw, 190svh)"
+        quality={80}
+        class="absolute inset-0 size-full origin-top scale-105 object-cover"
+      />
+    </Backdrop>
+    <div class="pt-below-header relative min-h-svh px-5 text-center">
+      <div data-horizon class="h-horizon absolute inset-x-0 top-0"></div>
+      <div class="motion-safe:not-noscript:animate-reveal-headline min-h-horizon pt-headroom flex translate-y-(--rise) flex-col items-center justify-center">
+        <h1 class="text-title max-w-title max-sm:opacity-(--clear)">{heading}</h1>
+      </div>
+      <div class="in-data-dissolved:pointer-events-none translate-y-(--rise-note) pt-14 short:pt-4 pb-8 opacity-(--dissolve) lg:pt-10">
+        <div class="motion-safe:not-noscript:animate-reveal-details flex flex-col items-center gap-8 short:gap-4">
+          <p class="text-small max-w-note opacity-80">{lede}</p>
+          <Button href={cta.href} size="small">
+            {cta.label}
+          </Button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

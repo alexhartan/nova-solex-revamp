@@ -1,0 +1,20 @@
+---
+import { getEntry } from 'astro:content';
+import Logo from '../assets/nova.svg';
+import Header from '../components/sections/Header.astro';
+import WavesHero from '../components/sections/WavesHero.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const page = await getEntry('pages', 'home');
+if (!page) throw new Error('Missing content entry: pages/home');
+const { title, description, scenes, hero } = page.data;
+---
+
+<BaseLayout title={title} description={description}>
+  <Header scenes={scenes}>
+    <Logo aria-hidden="true" />
+  </Header>
+  <main id="content">
+    <WavesHero {...hero} />
+  </main>
+</BaseLayout>

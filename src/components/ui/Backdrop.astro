@@ -1,0 +1,46 @@
+---
+interface Props {
+  scene: 'waves' | 'sunrise';
+}
+
+const { scene } = Astro.props;
+---
+
+<div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+  <div class="motion-safe:not-noscript:not-in-data-static:hidden">
+    <slot />
+  </div>
+  <canvas
+    data-backdrop={scene}
+    class="ease-in-out-soft absolute inset-0 size-full opacity-0 transition-opacity duration-800 data-live:opacity-100 motion-reduce:hidden"
+  ></canvas>
+</div>
+
+<script>
+  import type { Mount } from '../../scripts/scene/stage';
+
+  const scenes: Record<string, () => Promise<{ mount: Mount }>> = {
+    waves: () => import('../../scripts/waves'),
+    sunrise: () => import('../../scripts/sunrise'),
+  };
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-backdrop]');
+  const section = canvas?.closest<HTMLElement>('[data-scene]');
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+
+  const start = async () => {
+    const load = scenes[canvas?.dataset.backdrop ?? ''];
+    if (!canvas || !section || !load) return;
+    try {
+      const { mount } = await load();
+      await mount(canvas, section);
+    } catch (error) {
+      console.warn('Backdrop disabled:', error);
+      section.dataset.static = '';
+    }
+  };
+
+  const whenIdle = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1200 }) : setTimeout(start, 200));
+
+  if (motion.matches) whenIdle();
+  else motion.addEventListener('change', whenIdle, { once: true });
+</script>

@@ -1,0 +1,26 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  scenes: CollectionEntry<'pages'>['data']['scenes'];
+}
+
+const { scenes } = Astro.props;
+---
+
+<nav aria-label="Hero background">
+  <ul class="bg-ink/65 border-paper/20 rounded-control ease-out-soft in-data-daylight:bg-paper/65 in-data-daylight:border-ink/20 flex border p-0.5 transition-colors duration-200">
+    {scenes.map(({ label, href }) => (
+      <li>
+        <a
+          href={href}
+          aria-current={Astro.url.pathname === href ? 'page' : undefined}
+          data-astro-prefetch
+          class="text-label rounded-control ease-out-soft hover:bg-paper/15 aria-[current=page]:bg-paper aria-[current=page]:text-ink in-data-daylight:hover:bg-ink/10 in-data-daylight:aria-[current=page]:bg-ink in-data-daylight:aria-[current=page]:text-paper relative flex h-8 items-center px-3.5 transition-colors duration-200 before:absolute before:inset-x-0 before:-inset-y-1.5"
+        >
+          {label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

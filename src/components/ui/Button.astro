@@ -1,0 +1,22 @@
+---
+interface Props {
+  href: string;
+  size?: 'regular' | 'small';
+}
+
+const { href, size = 'regular' } = Astro.props;
+const sizes = {
+  regular: 'text-body px-8 py-4 leading-none',
+  small: 'text-label rounded-control before:absolute before:-inset-1 px-4 py-3',
+};
+---
+
+<a
+  href={href}
+  class:list={[
+    'bg-paper text-ink ease-out-soft hover:bg-paper/85 relative inline-flex items-center justify-center transition-colors duration-200',
+    sizes[size],
+  ]}
+>
+  <slot />
+</a>

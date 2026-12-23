@@ -1,0 +1,19 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import SceneToggle from '../ui/SceneToggle.astro';
+
+interface Props {
+  scenes: CollectionEntry<'pages'>['data']['scenes'];
+}
+
+const { scenes } = Astro.props;
+---
+
+<header class="ease-out-soft in-data-daylight:text-ink fixed inset-x-0 top-0 z-10 flex items-start justify-between px-5 pt-2.5 transition-colors duration-200 md:px-8">
+  <a href="/" aria-label="Nova home" class="block py-3">
+    <slot />
+  </a>
+  <div class="pt-1">
+    <SceneToggle scenes={scenes} />
+  </div>
+</header>

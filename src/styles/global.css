@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+@custom-variant short (@media (max-height: 30rem));
+
+@theme {
+  --color-*: initial;
+  --color-ink: #090909;
+  --color-paper: #ffffff;
+
+  --font-sans: var(--font-host-grotesk);
+
+  --text-display: clamp(2.75rem, 5vw, 6rem);
+  --text-display--line-height: 0.9;
+  --text-display--letter-spacing: -0.05em;
+  --text-body: 1rem;
+  --text-body--line-height: 1.4;
+  --text-body--letter-spacing: -0.02em;
+
+  --text-title: clamp(2.375rem, 4.45vw, 5.5rem);
+  --text-title--line-height: 0.9;
+  --text-title--letter-spacing: -0.01em;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.2;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1;
+
+  --spacing-scene: 200lvh;
+  --spacing-horizon: 55svh;
+  --spacing-below-header: 10svh;
+  --spacing-headroom: clamp(0rem, 27svh - 10.3rem, 2.5rem);
+
+  --container-headline: 9.7em;
+  --container-lede: 26.5rem;
+  --container-title: 10.6em;
+  --container-note: 25rem;
+
+  --radius-control: 0.25rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.45, 0, 0.35, 1);
+
+  --animate-arrive: arrive 800ms var(--ease-in-out-soft);
+
+  --animate-reveal-headline: reveal 800ms var(--ease-in-out-soft) 2000ms backwards;
+  --animate-reveal-details: reveal 800ms var(--ease-in-out-soft) 2250ms backwards;
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 4px;
+  }
+
+  [data-daylight] :focus-visible {
+    outline-color: var(--color-ink);
+  }
+}
