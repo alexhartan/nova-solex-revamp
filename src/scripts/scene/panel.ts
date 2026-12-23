@@ -1,6 +1,5 @@
 import { display } from './controls';
 
-const WIDE = '(min-width: 80rem)';
 const SAVED_NOTICE = 1600;
 
 const visit = () => sessionStorage;
@@ -66,8 +65,4 @@ export const bindPanel = (panel: HTMLDetailsElement, settings: Record<string, nu
     notice = window.setTimeout(() => delete save.dataset.saved, SAVED_NOTICE);
   });
   form.addEventListener('submit', (event) => event.preventDefault());
-
-  const { open } = recall(visit, 'controls');
-  panel.open = typeof open === 'boolean' ? open : matchMedia(WIDE).matches;
-  panel.querySelector('summary')?.addEventListener('click', () => remember(visit, 'controls', { open: !panel.open }));
 };
