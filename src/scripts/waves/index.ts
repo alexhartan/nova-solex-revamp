@@ -30,6 +30,8 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
   const calm = uniform('uCalm');
   const fade = uniform('uFade');
   const glow = uniform('uGlow');
+  const brightness = uniform('uBrightness');
+  const gamma = uniform('uGamma');
   const calmAreas = [...document.querySelectorAll('[data-calm]'), ...document.querySelectorAll('header svg')].slice(0, 2);
   const calmBoxes = new Float32Array(8).fill(-9999);
   const blocks = [...section.querySelectorAll<HTMLElement>('[data-clears]')];
@@ -78,6 +80,8 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
     gl.uniform1fv(scales, flight.scales);
     gl.uniform1f(fade, flight.fade);
     gl.uniform1f(glow, settings.glow);
+    gl.uniform1f(brightness, settings.brightness);
+    gl.uniform1f(gamma, settings.gamma);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 

@@ -25,6 +25,8 @@ uniform float uScales[${MAX_RIDGES}];
 uniform vec4 uCalm[2];
 uniform float uFade;
 uniform float uGlow;
+uniform float uBrightness;
+uniform float uGamma;
 
 out vec4 outColor;
 
@@ -102,6 +104,8 @@ void main() {
   float e2 = energy * energy;
   float white = (1.0 - exp(-0.35 * e2 * e2 * e2)) * (1.0 - 0.85 * calm);
   vec3 color = ramp.rgb * ramp.a * body * (1.0 - white) + white;
+  float peak = clamp(max(color.r, max(color.g, color.b)), 1e-4, 1.0);
+  color *= (1.0 - pow(1.0 - pow(peak, 1.0 / uGamma), uBrightness)) / peak;
   float luminance = dot(pow(color, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
   color *= mix(1.0, min(1.0, pow(READABLE_LUMINANCE / max(luminance, 1e-4), 1.0 / 2.2)), calm);
 
