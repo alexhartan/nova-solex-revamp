@@ -69,7 +69,7 @@ export class Orb extends Dawn {
   }
 
   get shown() {
-    return smoothstep(0, 0.28, this.reveal);
+    return smoothstep(0, 0.75, this.reveal);
   }
 
   get landed() {

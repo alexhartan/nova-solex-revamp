@@ -36,8 +36,7 @@
 
   --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
-  --spacing-tour: 690lvh;
-  --spacing-indent: clamp(0.5rem, 1.17vw, 1.5rem);
+  --spacing-tour: 414lvh;
   --spacing-bearing: 0.068em;
   --spacing-bearing-round: 0.02em;
   --spacing-horizon: 55svh;
