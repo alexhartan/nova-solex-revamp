@@ -26,7 +26,7 @@ const TOUR_OFFSET = 0.79;
 const TOUR_REACH = 1.2;
 const STEP_ANGLE = 22.5;
 const STEP_ANGLE_LIMIT = 34;
-const ROOMY_RADIUS = 230;
+const ROOMY_RADIUS = 180;
 
 const UPRIGHT_RADIUS = 0.2;
 const UPRIGHT_RADIUS_NARROW = 0.33;
@@ -37,12 +37,18 @@ const UPRIGHT_STEP_ANGLE = -50;
 const SETTLE_SHARE = 0.9;
 const STEP_SHARE = 0.8;
 const PLACE_PACE = 5;
-const SNAP = 20;
+const SNAP = 12;
+const ARRIVED = 0.55;
+const REVEAL_SECONDS = 1.8;
+const HIDE_SPEED = 3;
+const FAN_ANGLE = 90;
+const FAN_SPREAD = 1.2;
 const ROLL = 0.2;
 
 export class Orb extends Dawn {
   steps = 1;
   override smudge = new Smudge();
+  private reveal = 0;
   private place = new Momentum(PLACE_PACE);
   private wheel = new Momentum(1, SNAP);
 
@@ -62,6 +68,14 @@ export class Orb extends Dawn {
     return smoothstep(0, 1, this.place.journey);
   }
 
+  get shown() {
+    return smoothstep(0, 0.28, this.reveal);
+  }
+
+  get landed() {
+    return this.reveal > 0.72;
+  }
+
   get middleY() {
     return this.apex + this.radius;
   }
@@ -70,8 +84,14 @@ export class Orb extends Dawn {
     return this.radius * (this.upright ? UPRIGHT_REACH : TOUR_REACH);
   }
 
-  get stepAngle() {
+  private get stepAngle() {
     return this.upright ? UPRIGHT_STEP_ANGLE : Math.min(STEP_ANGLE * Math.max(ROOMY_RADIUS / this.radius, 1), STEP_ANGLE_LIMIT);
+  }
+
+  angleOf(index: number) {
+    const left = 1 - this.reveal;
+    const spacing = this.stepAngle * (1 + FAN_SPREAD * left ** 2);
+    return (index - this.step) * spacing + Math.sign(this.stepAngle) * FAN_ANGLE * left ** 3;
   }
 
   private get upright() {
@@ -96,12 +116,15 @@ export class Orb extends Dawn {
     this.scrolled = scrolled;
     this.place.jumpTo(this.placed);
     this.wheel.jumpTo(this.focus);
+    this.reveal = this.settled > ARRIVED ? 1 : 0;
     super.jumpTo(scrolled);
   }
 
   override advance(step: number) {
     this.place.follow(this.placed, step);
     this.wheel.follow(this.focus, step);
+    const pace = this.settled > ARRIVED ? 1 : -HIDE_SPEED;
+    this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
     this.smudge.advance(step);
     this.fill += (smoothstep(FILL_START, 1, this.journey) - this.fill) * (1 - Math.exp(-step * FILL_RATE));
     super.advance(step);

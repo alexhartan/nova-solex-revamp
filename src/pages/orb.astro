@@ -6,7 +6,7 @@ import OrbitSteps from '../components/sections/OrbitSteps.astro';
 import SunriseHero from '../components/sections/SunriseHero.astro';
 import ControlPanel from '../components/ui/ControlPanel.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { controls } from '../scripts/sunrise/controls';
+import { controls } from '../scripts/orb/controls';
 
 const page = await getEntry('pages', 'home');
 if (!page) throw new Error('Missing content entry: pages/home');

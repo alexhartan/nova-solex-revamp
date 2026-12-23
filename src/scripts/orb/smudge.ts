@@ -1,3 +1,4 @@
+import { settings } from './controls';
 import type { Orb } from './orb';
 
 const SIZE = 80;
@@ -41,7 +42,7 @@ export class Smudge {
     const dragX = toX - fromX;
     const dragY = toY - fromY;
     const length = Math.hypot(dragX, dragY);
-    const speed = Math.min((length / step) * GRIP, TOP_SPEED) / length;
+    const speed = (Math.min((length / step) * GRIP, TOP_SPEED) * settings.smudge) / length;
     const speedX = dragX * speed;
     const speedY = dragY * speed;
     this.awake = true;
@@ -63,6 +64,7 @@ export class Smudge {
     const { field, flow, next } = this;
     const glide = Math.exp(-step * GLIDE_RATE);
     const kept = Math.exp(-step * RECOVERY_RATE);
+    const reach = REACH * settings.smudge;
     let strongest = 0;
     for (let i = 0; i < SIZE * SIZE * 2; i += 2) {
       const moveX = flow[i]! * step;
@@ -81,7 +83,7 @@ export class Smudge {
       const pulledX = (sample(0) + moveX) * kept;
       const pulledY = (sample(1) + moveY) * kept;
       const length = Math.hypot(pulledX, pulledY);
-      const limit = length > REACH ? REACH / length : 1;
+      const limit = length > reach ? reach / length : 1;
       next[i] = pulledX * limit;
       next[i + 1] = pulledY * limit;
       flow[i] = flow[i]! * glide;

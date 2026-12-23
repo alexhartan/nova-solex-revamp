@@ -4,7 +4,7 @@ import { Orb } from './orb';
 import { orbShader } from './shaders';
 import { bindSmudge } from './smudge';
 
-export { settings } from '../sunrise/controls';
+export { settings } from './controls';
 
 export const mount = mountDawn(
   () => new Orb(),
