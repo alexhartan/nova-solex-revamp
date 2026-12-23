@@ -1,0 +1,23 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'button'> {
+  variant?: 'outline' | 'solid';
+}
+
+const { variant = 'outline', ...attributes } = Astro.props;
+const variants = {
+  outline: 'border-current/30 hover:border-current',
+  solid: 'bg-paper text-ink hover:bg-paper/85 in-data-daylight:bg-ink in-data-daylight:text-paper in-data-daylight:hover:bg-ink/85 border-transparent',
+};
+---
+
+<button
+  class:list={[
+    'group/button text-label rounded-control ease-out-soft h-11 cursor-pointer border whitespace-nowrap transition-colors duration-200',
+    variants[variant],
+  ]}
+  {...attributes}
+>
+  <slot />
+</button>

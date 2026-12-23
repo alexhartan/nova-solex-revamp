@@ -1,4 +1,7 @@
 // Measured from the Figma hero artwork (node 739:6). PROFILES are in 1/200 units.
+export const DESIGN_WIDTH = 1440;
+export const DESIGN_HEIGHT = 700;
+export const AXIS_SLOPE = 0.32;
 export const KNOTS = 17;
 export const X_START = -87.2;
 export const X_END = 1519.8;

@@ -1,5 +1,6 @@
 ---
 import type { ControlGroup } from '../../scripts/scene/controls';
+import PanelButton from './PanelButton.astro';
 import Slider from './Slider.astro';
 
 interface Props {
@@ -10,28 +11,32 @@ interface Props {
 const { scene, groups } = Astro.props;
 ---
 
-<details
-  data-controls={scene}
-  hidden
-  class="group bg-ink/90 border-paper/20 rounded-control ease-out-soft in-data-daylight:bg-paper/90 in-data-daylight:border-ink/20 motion-safe:animate-arrive w-panel absolute top-14 right-5 border transition-colors duration-200 md:right-8"
->
-  <summary class="text-label flex h-11 cursor-pointer list-none items-center justify-between px-4 [&::-webkit-details-marker]:hidden">
-    Controls
+<details data-controls={scene} hidden class="group motion-safe:animate-arrive">
+  <summary class="text-label ease-out-soft relative flex h-8 cursor-pointer list-none items-center gap-1 px-1.5 sm:gap-1.5 sm:px-2 opacity-80 transition-opacity duration-200 before:absolute before:inset-x-0 before:-inset-y-1.5 hover:opacity-100 [&::-webkit-details-marker]:hidden">
+    Settings
     <svg viewBox="0 0 12 12" aria-hidden="true" class="ease-out-soft size-3 fill-none stroke-current transition-transform duration-200 group-open:rotate-180">
       <path d="m2 4 4 4 4-4"></path>
     </svg>
   </summary>
-  <form class="max-h-panel-body overflow-y-auto overscroll-contain px-4">
-    {groups.map(({ legend, controls }) => (
-      <fieldset class="pt-2 pb-1">
-        <legend class="text-label pb-4 font-semibold">{legend}</legend>
-        {controls.map((control) => (
-          <Slider {...control} />
-        ))}
-      </fieldset>
-    ))}
-    <button type="reset" class="text-label h-11 cursor-pointer underline decoration-current/40 underline-offset-4 hover:decoration-current">
-      Reset to default
-    </button>
+  <form class="bg-ink/90 border-paper/20 rounded-control ease-out-soft in-data-daylight:bg-paper/90 in-data-daylight:border-ink/20 w-panel max-h-panel-body absolute top-14 right-5 flex flex-col border transition-colors duration-200 md:right-8">
+    <div class="min-h-0 overflow-y-auto overscroll-contain px-4 pt-4">
+      {groups.map(({ legend, controls }) => (
+        <fieldset class="pt-2 pb-1">
+          <legend class="text-label pb-4 font-semibold">{legend}</legend>
+          {controls.map((control) => (
+            <Slider {...control} />
+          ))}
+        </fieldset>
+      ))}
+    </div>
+    <div class="grid grid-cols-2 gap-2 p-4 pt-2">
+      <PanelButton type="reset">Reset to default</PanelButton>
+      <PanelButton type="button" variant="solid" data-save>
+        <span class="group-data-saved/button:hidden">Save as default</span>
+        <span role="status" class="not-group-data-saved/button:hidden">
+          Saved
+        </span>
+      </PanelButton>
+    </div>
   </form>
 </details>

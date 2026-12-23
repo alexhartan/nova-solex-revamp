@@ -33,8 +33,8 @@
   --container-lede: 26.5rem;
   --container-title: 10.6em;
   --container-note: 25rem;
-  --container-panel: 16rem;
-  --spacing-panel-body: calc(100svh - 8rem);
+  --container-panel: 18rem;
+  --spacing-panel-body: calc(100svh - 5rem);
 
   --radius-control: 0.25rem;
 

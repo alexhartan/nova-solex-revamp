@@ -2,8 +2,8 @@ import { clearing } from '../scene/clearing';
 import { compile, createTexture } from '../scene/gl';
 import { mountStage, type Mount, type Renderer } from '../scene/stage';
 import { settings } from './controls';
-import { KNOTS, RAMP } from './data';
-import { DESIGN_HEIGHT, DESIGN_WIDTH, Flight, MAX_RIDGES, NODES } from './flight';
+import { DESIGN_HEIGHT, DESIGN_WIDTH, KNOTS, RAMP } from './data';
+import { Flight, MAX_RIDGES, NODES } from './flight';
 import { fragmentShader, vertexShader } from './shaders';
 
 const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, section: HTMLElement, flight: Flight): Promise<Renderer> => {
@@ -23,6 +23,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
   gl.uniform1i(uniform('uRamp'), 2);
   const resolution = uniform('uResolution');
   const stretch = uniform('uStretch');
+  const turn = uniform('uTurn');
   const time = uniform('uTime');
   const count = uniform('uCount');
   const scales = uniform('uScales');
@@ -33,13 +34,12 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
   const calmBoxes = new Float32Array(8).fill(-9999);
   const blocks = [...section.querySelectorAll<HTMLElement>('[data-clears]')];
   let restingTops: number[] = [];
+  let view = { width: DESIGN_WIDTH, height: DESIGN_HEIGHT };
 
   const resize = (bounds: DOMRect) => {
-    const scaleX = bounds.width / DESIGN_WIDTH;
-    const scaleY = bounds.height / DESIGN_HEIGHT;
-    const reference = Math.max(scaleX, 0.62);
+    view = bounds;
+    flight.tilt.resize(bounds.width, bounds.height);
     gl.uniform2f(resolution, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.uniform2f(stretch, scaleX / reference, scaleY / reference);
     restingTops = blocks.map((block) => block.getBoundingClientRect().top - section.getBoundingClientRect().top);
   };
 
@@ -56,8 +56,19 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
     blocks.forEach((block, i) => block.style.setProperty('--clear', `${clearing(restingTops[i] ?? 0, tops[i] ?? 0)}`));
   };
 
+  const orient = () => {
+    const { width, height } = view;
+    const { angle, scaleX, scaleY } = flight.tilt.frame(flight.opened);
+    const reference = Math.max(width / DESIGN_WIDTH, 0.62);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    gl.uniform2f(stretch, scaleX / reference, scaleY / reference);
+    gl.uniformMatrix2fv(turn, false, [(width * cos) / scaleX, (-width * sin) / scaleY, (height * sin) / scaleX, (height * cos) / scaleY]);
+  };
+
   const draw = () => {
     followText();
+    orient();
     gl.activeTexture(gl.TEXTURE0);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NODES, flight.count, gl.RGBA, gl.FLOAT, flight.nodes);
     gl.activeTexture(gl.TEXTURE1);

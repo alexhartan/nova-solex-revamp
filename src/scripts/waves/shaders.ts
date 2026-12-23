@@ -1,5 +1,5 @@
-import { HUE_TILT, KNOTS, RAMP, RAMP_START, RAMP_STEP, X_END, X_START } from './data';
-import { DESIGN_HEIGHT, DESIGN_WIDTH, MAX_RIDGES, NODES } from './flight';
+import { DESIGN_HEIGHT, DESIGN_WIDTH, HUE_TILT, KNOTS, RAMP, RAMP_START, RAMP_STEP, X_END, X_START } from './data';
+import { MAX_RIDGES, NODES } from './flight';
 
 const float = (value: number) => value.toFixed(4);
 
@@ -18,6 +18,7 @@ uniform sampler2D uProfiles;
 uniform sampler2D uRamp;
 uniform vec2 uResolution;
 uniform vec2 uStretch;
+uniform mat2 uTurn;
 uniform float uTime;
 uniform int uCount;
 uniform float uScales[${MAX_RIDGES}];
@@ -49,7 +50,8 @@ float hash(vec2 p) {
 
 void main() {
   vec2 uv = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) / uResolution;
-  vec2 p = uv * DESIGN;
+  vec2 onScreen = uv * DESIGN;
+  vec2 p = uTurn * (uv - 0.5) + 0.5 * DESIGN;
 
   float along = clamp((p.x - X_START) / X_SPAN, 0.0, 1.0);
   float profileAt = (along * (KNOTS - 1.0) + 0.5) / KNOTS;
@@ -61,8 +63,8 @@ void main() {
   vec4 hermite = vec4(2.0 * t3 - 3.0 * t2 + 1.0, (t3 - 2.0 * t2 + t) * NODE_STEP, 3.0 * t2 - 2.0 * t3, (t3 - t2) * NODE_STEP);
   vec4 slopeWeights = vec4(6.0 * t2 - 6.0 * t, (3.0 * t2 - 4.0 * t + 1.0) * NODE_STEP, 6.0 * t - 6.0 * t2, (3.0 * t2 - 2.0 * t) * NODE_STEP) / NODE_STEP;
 
-  vec2 toText = max(uCalm[0].xy - p, p - uCalm[0].zw);
-  vec2 toLogo = max(uCalm[1].xy - p, p - uCalm[1].zw);
+  vec2 toText = max(uCalm[0].xy - onScreen, onScreen - uCalm[0].zw);
+  vec2 toLogo = max(uCalm[1].xy - onScreen, onScreen - uCalm[1].zw);
   float calm = max(1.0 - smoothstep(0.0, 90.0, max(toText.x, toText.y)), 0.8 - 0.8 * smoothstep(0.0, 60.0, max(toLogo.x, toLogo.y)));
   float liveliness = 1.0 - 0.75 * calm;
 
