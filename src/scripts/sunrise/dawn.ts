@@ -37,6 +37,12 @@ const TEXT_LEAD = 0.08;
 const DISSOLVE_START = 0.03;
 const DISSOLVE_END = 0.24;
 
+export interface Displacement {
+  size: number;
+  awake: boolean;
+  field: Float32Array;
+}
+
 export class Dawn implements World {
   scrolled = 0;
   time = 0;
@@ -61,6 +67,7 @@ export class Dawn implements World {
   grain = 1;
   fill = 0;
   pointer: number | undefined;
+  smudge?: Displacement;
 
   protected opening = 1;
   protected width = 1;

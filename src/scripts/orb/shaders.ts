@@ -2,6 +2,7 @@ import { skyShader } from '../sunrise/shaders';
 
 export const orbShader = skyShader(`
 uniform float uFill;
+uniform highp sampler2D uSmudge;
 
 const vec3 PEARL = vec3(0.74, 1.0, 0.82);
 const vec3 MINT = vec3(0.30, 0.78, 0.52);
@@ -47,7 +48,9 @@ vec3 inhabit(vec3 color, vec2 q) {
   float r = length(q);
   if (r >= 1.0 || uFill <= 0.0) return color;
   float t = uDrift * 0.16;
-  vec2 p = turned(-0.12 * t - uRoll) * q * asin(r) / max(r, 1e-3) * 0.82;
+  q -= textureLod(uSmudge, q * 0.5 + 0.5, 0.0).xy * smoothstep(1.0, 0.8, r);
+  float reach = min(length(q), 0.999);
+  vec2 p = turned(-0.12 * t - uRoll) * q * asin(reach) / max(reach, 1e-3) * 0.82;
 
   p = swirl(p, vec2(-0.42, 0.50) + 0.05 * vec2(sin(t), cos(t * 0.8)), 2.2 + 0.6 * sin(t * 0.7), 0.27);
   p = swirl(p, vec2(0.14, 0.60) + 0.06 * vec2(cos(t * 0.9), sin(t * 1.1)), -2.6, 0.17);

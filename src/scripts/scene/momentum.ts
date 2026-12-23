@@ -1,6 +1,5 @@
 import { mix } from './math';
 
-const FOLLOW = 9;
 const GLIDE_SHARE = 0.55;
 
 export class Momentum {
@@ -8,7 +7,10 @@ export class Momentum {
   private pull = 0;
   private glide = 0;
 
-  constructor(private readonly pace = 1) {}
+  constructor(
+    private readonly pace = 1,
+    private readonly grip = 9,
+  ) {}
 
   get journey() {
     return mix(this.hand, this.glide, GLIDE_SHARE);
@@ -19,7 +21,7 @@ export class Momentum {
   }
 
   follow(scrolled: number, step: number) {
-    const share = 1 - Math.exp(-step * FOLLOW);
+    const share = 1 - Math.exp(-step * this.grip);
     this.pull += (scrolled - this.pull) * share;
     this.hand += (this.pull - this.hand) * share;
     this.glide += (this.hand - this.glide) * (1 - Math.exp(-step * this.pace));

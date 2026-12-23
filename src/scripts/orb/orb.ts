@@ -1,6 +1,7 @@
 import { mix, smoothstep } from '../scene/math';
 import { Momentum } from '../scene/momentum';
 import { Dawn } from '../sunrise/dawn';
+import { Smudge } from './smudge';
 
 // Final size and place, and both curves, are measured from the reference video.
 const FINAL_RADIUS = 0.234;
@@ -33,27 +34,32 @@ const UPRIGHT_MIDDLE = 0.4;
 const UPRIGHT_REACH = 1.42;
 const UPRIGHT_STEP_ANGLE = -50;
 
-const ENTRY = 1.6;
 const SETTLE_SHARE = 0.9;
-const HOLD_SHARE = 0.6;
-const TURN_SHARE = 0.5;
-const WHEEL_PACE = 5;
+const STEP_SHARE = 0.8;
+const PLACE_PACE = 5;
+const SNAP = 20;
 const ROLL = 0.2;
 
 export class Orb extends Dawn {
   steps = 1;
-  private wheel = new Momentum(WHEEL_PACE);
+  override smudge = new Smudge();
+  private place = new Momentum(PLACE_PACE);
+  private wheel = new Momentum(1, SNAP);
 
   constructor() {
     super(GLIDE_PACE);
   }
 
+  get focus() {
+    return Math.min(Math.max(Math.floor((this.toured - SETTLE_SHARE) / STEP_SHARE), 0), this.steps - 1);
+  }
+
   get step() {
-    return this.wheel.journey;
+    return this.wheel.hand;
   }
 
   get settled() {
-    return smoothstep(-ENTRY, 0, this.step);
+    return smoothstep(0, 1, this.place.journey);
   }
 
   get middleY() {
@@ -72,16 +78,14 @@ export class Orb extends Dawn {
     return this.width <= this.height;
   }
 
-  private get due() {
+  private get toured() {
     const { opening, scrolled, steps } = this;
-    if (opening >= 1) return -ENTRY;
-    const toured = Math.max(scrolled - opening, 0) / (1 - opening);
-    const at = toured * (SETTLE_SHARE + steps * HOLD_SHARE + (steps - 1) * TURN_SHARE) - SETTLE_SHARE;
-    if (at < 0) return -ENTRY * (at / SETTLE_SHARE) ** 2;
-    const pace = HOLD_SHARE + TURN_SHARE;
-    const passed = Math.floor(at / pace);
-    const turn = smoothstep(HOLD_SHARE, pace, at - passed * pace);
-    return Math.min(passed + smoothstep(0, 1, turn), steps - 1);
+    if (opening >= 1) return 0;
+    return (Math.max(scrolled - opening, 0) / (1 - opening)) * (SETTLE_SHARE + steps * STEP_SHARE);
+  }
+
+  private get placed() {
+    return 1 - Math.max(1 - this.toured / SETTLE_SHARE, 0) ** 2;
   }
 
   override get spanned() {
@@ -90,12 +94,15 @@ export class Orb extends Dawn {
 
   override jumpTo(scrolled: number) {
     this.scrolled = scrolled;
-    this.wheel.jumpTo(this.due);
+    this.place.jumpTo(this.placed);
+    this.wheel.jumpTo(this.focus);
     super.jumpTo(scrolled);
   }
 
   override advance(step: number) {
-    this.wheel.follow(this.due, step);
+    this.place.follow(this.placed, step);
+    this.wheel.follow(this.focus, step);
+    this.smudge.advance(step);
     this.fill += (smoothstep(FILL_START, 1, this.journey) - this.fill) * (1 - Math.exp(-step * FILL_RATE));
     super.advance(step);
   }
@@ -114,7 +121,7 @@ export class Orb extends Dawn {
     this.radius = mix(this.radius, tourRadius, settled);
     this.apex = middleY - this.radius;
     this.middle = width / 2 - (upright ? 0 : tourRadius * TOUR_OFFSET * settled);
-    this.roll = (upright ? ROLL : -ROLL) * (this.step + ENTRY);
+    this.roll = (upright ? ROLL : -ROLL) * (this.step + settled);
 
     const zoom = this.radius / startRadius;
     this.unit = scale * zoom ** GLOW_ZOOM;

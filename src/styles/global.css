@@ -36,8 +36,10 @@
 
   --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
-  --spacing-tour: 780lvh;
-  --spacing-indent: clamp(0.75rem, 1.75vw, 2.25rem);
+  --spacing-tour: 690lvh;
+  --spacing-indent: clamp(0.5rem, 1.17vw, 1.5rem);
+  --spacing-bearing: 0.068em;
+  --spacing-bearing-round: 0.02em;
   --spacing-horizon: 55svh;
   --spacing-below-header: 10svh;
   --spacing-headroom: clamp(0rem, 27svh - 10.3rem, 2.5rem);
@@ -46,7 +48,7 @@
   --container-lede: 26.5rem;
   --container-title: 10.6em;
   --container-note: 28.5em;
-  --container-step: 19.5rem;
+  --container-step: 22rem;
   --container-panel: 18rem;
   --spacing-panel-body: calc(100svh - 7.5rem);
 

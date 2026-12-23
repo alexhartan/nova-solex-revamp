@@ -43,6 +43,17 @@ const createRenderer = async (
   const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
+  const { smudge } = dawn;
+  const uploadSmudge = () => {
+    if (smudge) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, smudge.size, smudge.size, 0, gl.RG, gl.FLOAT, smudge.field);
+  };
+  if (smudge) {
+    createTexture(gl, 1, gl.LINEAR);
+    uploadSmudge();
+    sky.use();
+    gl.uniform1i(sky.uniform('uSmudge'), 1);
+  }
+  let smudged = false;
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
 
   const place = ({ uniform }: Program) => ({
@@ -97,6 +108,8 @@ const createRenderer = async (
     },
     draw: () => {
       rise = -dawn.textRise * textHeight;
+      if (smudge?.awake || smudged) uploadSmudge();
+      smudged = smudge?.awake ?? false;
       const [headingLeft, headingTop, headingRight, headingBottom] = headingBox;
       for (const { program, at } of scenery) {
         program.use();
