@@ -143,7 +143,6 @@ export class Orb extends Dawn {
     this.radius = mix(this.radius, tourRadius, settled);
     this.apex = middleY - this.radius;
     this.middle = width / 2 - (upright ? 0 : tourRadius * TOUR_OFFSET * settled);
-    this.roll = ((this.angleOf(0) - Math.sign(this.stepAngle) * FAN_ANGLE) * Math.PI) / 180;
 
     const zoom = this.radius / startRadius;
     this.unit = scale * zoom ** GLOW_ZOOM;

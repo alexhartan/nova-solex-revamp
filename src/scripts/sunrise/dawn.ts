@@ -51,7 +51,6 @@ export class Dawn implements World {
   radius = 1;
   apex = 0;
   middle = 0;
-  roll = 0;
   spread = 0;
   line = 0;
   sky = 0;

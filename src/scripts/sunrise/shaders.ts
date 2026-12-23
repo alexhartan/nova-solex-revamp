@@ -114,7 +114,6 @@ void main() {
 
 export const particleVertexShader = `${palette}
 uniform float uClimbed;
-uniform float uRoll;
 uniform float uSpanned;
 uniform float uSize;
 uniform float uPresence;
@@ -136,12 +135,12 @@ void main() {
   float unit = uLimb.z;
   float altitude = uLimb.y + age * reach * unit;
   float sway = 5.0 * sin(age * 4.0 + id * 2.4) + mix(-14.0, 14.0, random(3.9)) * age;
-  float angle = (random(21.0 + cycle * 1.93) * 2.0 - 1.0) * uSpanned + sway * unit / altitude + uRoll;
+  float angle = (random(21.0 + cycle * 1.93) * 2.0 - 1.0) * uSpanned + sway * unit / altitude;
   vec2 p = vec2(uMiddle + sin(angle) * altitude, uLimb.x + uLimb.y - cos(angle) * altitude);
 
   float radius = mix(0.7, 2.2, pow(random(6.4), 2.4)) * uSize * unit * uPixels;
   vRadius = max(radius, 0.6);
-  float near = mix(0.4, 1.0, exp(-pow((mod(angle - uSource + PI, 2.0 * PI) - PI) / 0.34, 2.0)));
+  float near = mix(0.4, 1.0, exp(-pow((angle - uSource) / 0.34, 2.0)));
   float shimmer = 0.85 + 0.15 * sin(uTime * 1.3 + id * 1.9);
   float fade = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.4, 1.0, age));
   vec2 toHeadline = max(uHeadline.xy - p, p - uHeadline.zw);
