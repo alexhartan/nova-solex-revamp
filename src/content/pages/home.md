@@ -18,13 +18,13 @@ journey:
   label: From discovery to operation
   steps:
     - title: Discover
-      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+      text: Map every process, integration and line of custom code, and ask how it all works.
     - title: Design
-      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+      text: Decide what to build and how, with a solution architected around your system.
     - title: Build
       text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
     - title: Deploy
-      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+      text: Release, migrate and validate with confidence, from data load to go-live readiness.
     - title: Operate
-      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+      text: Trace root causes and ship fixes before the business feels the problem.
 ---
