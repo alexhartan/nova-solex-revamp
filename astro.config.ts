@@ -3,9 +3,10 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://example.com',
+  site: 'https://alexhartan.github.io',
   output: 'static',
   trailingSlash: 'never',
+  build: { format: 'file' },
   prefetch: { defaultStrategy: 'hover' },
   integrations: [sitemap({ filter: (page) => !page.includes('/sunrise') })],
   fonts: [
