@@ -4,7 +4,7 @@ import { mix } from '../scene/math';
 import { mountStage, type Mount, type Renderer } from '../scene/stage';
 import { Dawn, DESIGN_WIDTH } from './dawn';
 import { settings } from './controls';
-import { fragmentShader, particleFragmentShader, particleVertexShader, vertexShader } from './shaders';
+import { particleFragmentShader, particleVertexShader, skyShader, vertexShader } from './shaders';
 
 const PINE = [5, 74, 55];
 const GREEN = [8, 121, 87];
@@ -33,7 +33,7 @@ const rampPixels = () => {
   return pixels;
 };
 
-const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, dawn: Dawn): Promise<Renderer> => {
+const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, dawn: Dawn, fragmentShader: string): Promise<Renderer> => {
   const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
@@ -46,6 +46,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
     source: uniform('uSource'),
     time: uniform('uTime'),
     drift: uniform('uDrift'),
+    hueFrame: uniform('uHueFrame'),
   });
   const scenery = [
     { program: sky, at: place(sky) },
@@ -55,6 +56,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
   const arrival = sky.uniform('uArrival');
   const sun = sky.uniform('uSun');
   const front = sky.uniform('uFront');
+  const wrap = sky.uniform('uWrap');
   const climbed = dust.uniform('uClimbed');
   const spanned = dust.uniform('uSpanned');
   const size = dust.uniform('uSize');
@@ -94,16 +96,18 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
         gl.uniform1f(at.source, dawn.source);
         gl.uniform1f(at.time, dawn.time);
         gl.uniform1f(at.drift, dawn.drifted);
+        gl.uniform3f(at.hueFrame, ...dawn.hueFrame);
       }
       sky.use();
       gl.uniform3f(arrival, dawn.spread, dawn.line, dawn.sky);
       gl.uniform4f(sun, dawn.sunX, dawn.sunY, dawn.sunRadius, dawn.sunGlow);
       gl.uniform1f(front, dawn.front);
+      gl.uniform1f(wrap, dawn.wrap);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       dust.use();
       gl.uniform1f(climbed, dawn.climbed);
       gl.uniform1f(spanned, dawn.spanned);
-      gl.uniform1f(size, settings.size);
+      gl.uniform1f(size, settings.size * dawn.grain);
       gl.uniform1f(presence, dawn.sky);
       gl.uniform4f(headline, headingLeft, headingTop + rise, headingRight, headingBottom + rise);
       gl.enable(gl.BLEND);
@@ -128,18 +132,22 @@ const cueText = (section: HTMLElement) => {
 
 export { settings };
 
-export const mount: Mount = async (canvas, section) => {
-  const dawn = new Dawn();
-  section.addEventListener('focusin', ({ target }) => {
-    if (dawn.journey > 0.01 && (target as Element).matches(':focus-visible')) section.scrollIntoView();
-  });
-  window.addEventListener(
-    'pointermove',
-    ({ clientX, pointerType }) => {
-      if (pointerType === 'mouse') dawn.pointer = (clientX / window.innerWidth) * 2 - 1;
-    },
-    { passive: true },
-  );
-  await mountStage(canvas, section, dawn, (gl) => createRenderer(gl, section, dawn));
-  cueText(section);
-};
+export const mountDawn =
+  (createDawn: () => Dawn, fragmentShader: string): Mount =>
+  async (canvas, section) => {
+    const dawn = createDawn();
+    section.addEventListener('focusin', ({ target }) => {
+      if (dawn.journey > 0.01 && (target as Element).matches(':focus-visible')) section.scrollIntoView();
+    });
+    window.addEventListener(
+      'pointermove',
+      ({ clientX, pointerType }) => {
+        if (pointerType === 'mouse') dawn.pointer = (clientX / window.innerWidth) * 2 - 1;
+      },
+      { passive: true },
+    );
+    await mountStage(canvas, section, dawn, (gl) => createRenderer(gl, section, dawn, fragmentShader));
+    cueText(section);
+  };
+
+export const mount = mountDawn(() => new Dawn(), skyShader());

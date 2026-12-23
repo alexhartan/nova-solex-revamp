@@ -8,7 +8,7 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   prefetch: { defaultStrategy: 'hover' },
-  integrations: [sitemap({ filter: (page) => !page.includes('/sunrise') })],
+  integrations: [sitemap({ filter: (page) => !/\/(sunrise|orb)/.test(page) })],
   fonts: [
     {
       provider: fontProviders.fontsource(),

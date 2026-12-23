@@ -5,14 +5,14 @@ import artwork from '../../assets/hero-sunrise.png';
 import Backdrop from '../ui/Backdrop.astro';
 import Button from '../ui/Button.astro';
 
-type Props = CollectionEntry<'pages'>['data']['hero'];
+type Props = CollectionEntry<'pages'>['data']['hero'] & { scene?: 'sunrise' | 'orb' };
 
-const { heading, lede, cta } = Astro.props;
+const { heading, lede, cta, scene = 'sunrise' } = Astro.props;
 ---
 
 <section data-scene class="motion-safe:not-noscript:not-data-static:h-scene">
   <div class="motion-safe:not-noscript:not-in-data-static:min-h-lvh sticky top-0 isolate min-h-svh overflow-hidden">
-    <Backdrop scene="sunrise">
+    <Backdrop scene={scene}>
       <Picture
         src={artwork}
         alt=""

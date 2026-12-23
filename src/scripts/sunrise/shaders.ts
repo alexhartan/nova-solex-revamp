@@ -7,12 +7,14 @@ uniform vec2 uHorizon;
 uniform float uSource;
 uniform float uTime;
 uniform float uDrift;
+uniform vec3 uHueFrame;
 uniform sampler2D uRamp;
 
 const float RAMP_START = 0.2111;
 const float RAMP_LENGTH = 0.56;
 const float DRIFT = 0.0105;
 const float ARRIVED = 4.6;
+const float PI = 3.14159265;
 
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -43,6 +45,7 @@ vec3 aurora(vec2 p) {
 }
 
 vec3 hue(vec2 p, float light) {
+  p = (p - vec2(uView.x * 0.5, uHueFrame.x)) * uHueFrame.z + vec2(uView.x * 0.5, uHueFrame.y);
   return tint(aurora(vec2(p.x / uView.x * 1440.0, (p.y - uHorizon.x) / uHorizon.y + 418.6)), light);
 }
 `;
@@ -53,12 +56,17 @@ void main() {
   gl_Position = vec4(corner, 0.0, 1.0);
 }`;
 
-export const fragmentShader = `${palette}
+const EMPTY = 'vec3 inhabit(vec3 color, vec2 q) { return color; }';
+
+export const skyShader = (interior = EMPTY) => `${palette}
 uniform vec2 uResolution;
 uniform vec3 uArrival;
 uniform vec4 uSun;
 uniform float uFront;
+uniform float uWrap;
 out vec4 outColor;
+
+${interior}
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) * uView / uResolution;
@@ -69,14 +77,14 @@ void main() {
 
   vec2 fromCenter = p - vec2(middle, apex + radius);
   float height = (length(fromCenter) - radius) / unit;
-  float angle = degrees(atan(fromCenter.x, -fromCenter.y) - uSource) / uArrival.x;
+  float angle = (mod(degrees(atan(fromCenter.x, -fromCenter.y) - uSource) + 180.0, 360.0) - 180.0) / uArrival.x;
   float reach = exp(-pow(angle / 28.4, 2.0));
   float core = 0.36 * exp(-pow(angle / 42.0, 2.0)) * uArrival.y;
   float outside = max(height, 0.0);
   float stretch = mix(0.4, 1.0, uArrival.z);
   float glow = 0.65 * exp(-outside / 36.0) * uArrival.y + (0.3 * exp(-outside / (210.0 * stretch)) + 0.09 * exp(-outside / (500.0 * stretch))) * uArrival.z;
   float lens = 0.75 * exp(-pow(angle / 12.0, 2.0)) * exp(-outside / 11.0) * uArrival.y;
-  float light = (reach * glow + core * exp(-outside / 8.0) + lens) * exp(min(height, 0.0) / 11.0);
+  float light = ((reach * glow + core * exp(-outside / 8.0) + lens) * mix(1.0, 0.6, uWrap) + uWrap * (0.4 * exp(-outside / 9.0) + 0.16 * exp(-outside / 110.0))) * exp(min(height, 0.0) / mix(11.0, 20.0, uWrap));
 
   vec2 fromSun = p - uSun.xy;
   const vec2 ALONG_HORIZON = vec2(0.55, 1.15);
@@ -89,7 +97,7 @@ void main() {
   light += (flood + halo) * spill * uSun.w + disc;
   light = light < 0.8 ? light : 1.0 - 0.2 * exp((0.8 - light) / 0.2);
 
-  vec3 color = hue(p, light);
+  vec3 color = inhabit(hue(p, light), fromCenter / radius);
   float grain = hash(gl_FragCoord.xy + fract(uTime) * 61.0) + hash(gl_FragCoord.xy + 17.0 + fract(uTime) * 43.0) - 1.0;
   outColor = vec4(color + grain * (1.0 - light) / 255.0, 1.0);
 }`;

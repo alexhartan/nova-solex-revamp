@@ -55,15 +55,22 @@ export class Dawn implements World {
   front = FRONT_START;
   drifted = 0;
   climbed = 0;
+  wrap = 0;
+  grain = 1;
+  hueFrame: [number, number, number] = [0, 0, 1];
   pointer: number | undefined;
 
-  private momentum = new Momentum();
-  private width = 1;
-  private height = 1;
+  protected width = 1;
+  protected height = 1;
+  protected lean = SWEEP_START;
+  private momentum: Momentum;
   private horizon = 0;
   private pull = SWEEP_START;
-  private lean = SWEEP_START;
   private introduced = false;
+
+  constructor(glidePace = 1) {
+    this.momentum = new Momentum(glidePace);
+  }
 
   get journey() {
     return this.momentum.journey;
@@ -83,6 +90,14 @@ export class Dawn implements World {
 
   get spanned() {
     return Math.asin(Math.min(this.width / 2 / this.radius, 1)) * 1.1;
+  }
+
+  protected get restingRadius() {
+    return Math.max(this.width * RADIUS_TO_WIDTH, this.scale * DESIGN_HEIGHT);
+  }
+
+  protected get restingApex() {
+    return this.horizon + ARRIVAL_RISE * this.scale * (1 - this.arrival) ** 3;
   }
 
   private get arrival() {
@@ -130,22 +145,38 @@ export class Dawn implements World {
   }
 
   private update() {
-    const { arrival, height, journey, scale, width } = this;
+    const { arrival } = this;
     this.spread = mix(0.08, 1, smoothstep(0, 0.85, arrival));
     this.line = smoothstep(0, 0.38, arrival);
     this.sky = smoothstep(0.1, 1, arrival);
+    this.pose();
+  }
 
+  protected pose() {
+    const { height, journey, scale } = this;
     const zoom = Math.exp(APPROACH * journey ** APPROACH_EASE);
     this.unit = scale * zoom;
-    this.radius = Math.max(width * RADIUS_TO_WIDTH, scale * DESIGN_HEIGHT) * zoom;
-    this.apex = this.horizon + height * HORIZON_FALL * journey ** HORIZON_EASE + ARRIVAL_RISE * scale * (1 - arrival) ** 3;
-    this.sunRadius = SUN_RADIUS * this.unit;
+    this.radius = this.restingRadius * zoom;
+    this.apex = this.restingApex + height * HORIZON_FALL * journey ** HORIZON_EASE;
     const held = 1 - smoothstep(LEAN_HELD, LEAN_RELEASED, journey);
-    this.source = Math.asin(Math.min(Math.max((this.lean * held * width) / 2 / this.radius, -1), 1));
-    const sunAltitude = this.radius + this.sunRadius * mix(SUN_HIDDEN, SUN_RISEN, smoothstep(0.08, 0.85, journey));
-    this.sunX = width / 2 + Math.sin(this.source) * sunAltitude;
-    this.sunY = this.apex + this.radius - Math.cos(this.source) * sunAltitude;
+    this.source = this.sourceAt(this.lean * held);
+    this.placeSun(mix(SUN_HIDDEN, SUN_RISEN, smoothstep(0.08, 0.85, journey)));
     this.front = mix(FRONT_START, FRONT_END, journey);
     this.sunGlow = smoothstep(GLOW_START, GLOW_END, journey);
+  }
+
+  protected sourceAt(lean: number) {
+    return Math.asin(Math.min(Math.max((lean * this.width) / 2 / this.radius, -1), 1));
+  }
+
+  protected hideSun() {
+    this.placeSun(SUN_HIDDEN);
+  }
+
+  private placeSun(rise: number) {
+    this.sunRadius = SUN_RADIUS * this.unit;
+    const sunAltitude = this.radius + this.sunRadius * rise;
+    this.sunX = this.width / 2 + Math.sin(this.source) * sunAltitude;
+    this.sunY = this.apex + this.radius - Math.cos(this.source) * sunAltitude;
   }
 }

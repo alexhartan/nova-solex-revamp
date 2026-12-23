@@ -34,7 +34,7 @@
   --container-title: 10.6em;
   --container-note: 25rem;
   --container-panel: 18rem;
-  --spacing-panel-body: calc(100svh - 5rem);
+  --spacing-panel-body: calc(100svh - 7.5rem);
 
   --radius-control: 0.25rem;
 

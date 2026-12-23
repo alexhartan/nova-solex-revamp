@@ -1,6 +1,6 @@
 ---
 interface Props {
-  scene: 'waves' | 'sunrise';
+  scene: 'waves' | 'sunrise' | 'orb';
 }
 
 const { scene } = Astro.props;
@@ -23,6 +23,7 @@ const { scene } = Astro.props;
   const scenes: Record<string, () => Promise<{ mount: Mount; settings: Record<string, number> }>> = {
     waves: () => import('../../scripts/waves'),
     sunrise: () => import('../../scripts/sunrise'),
+    orb: () => import('../../scripts/orb'),
   };
   const canvas = document.querySelector<HTMLCanvasElement>('[data-backdrop]');
   const section = canvas?.closest<HTMLElement>('[data-scene]');
