@@ -1,0 +1,27 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+type Props = CollectionEntry<'pages'>['data']['journey'];
+
+const { label, steps } = Astro.props;
+---
+
+<section
+  aria-label={label}
+  class="staged:pointer-events-none staged:sticky staged:top-0 staged:-mt-stage staged:h-stage staged:overflow-hidden staged:p-0 px-5 py-20 md:px-8"
+>
+  <ol class="staged:absolute staged:top-0 staged:left-0 staged:block staged:translate-x-(--orb-x) staged:translate-y-(--orb-y) grid gap-12">
+    {steps.map(({ title, text }) => (
+      <li data-step class="group staged:absolute staged:w-max staged:origin-top-left staged:rotate-(--turn) staged:opacity-(--presence,0)">
+        <div class="staged:landscape:translate-x-(--reach) staged:landscape:-translate-y-1/2 staged:portrait:-translate-x-1/2 staged:portrait:translate-y-(--reach)">
+          <div class="staged:transition-transform ease-out-soft staged:portrait:group-data-active:translate-y-indent staged:landscape:group-data-active:translate-x-indent relative duration-300">
+            <h2 class="font-heading text-step staged:portrait:-translate-y-1/2">{title}</h2>
+            <p class="staged:absolute staged:top-full staged:w-step staged:pt-1 staged:opacity-0 staged:transition-opacity staged:group-data-active:opacity-100 staged:portrait:left-1/2 staged:portrait:-translate-x-1/2 staged:portrait:text-center text-body text-paper/80 max-w-step duration-200">
+              {text}
+            </p>
+          </div>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>

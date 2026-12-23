@@ -10,8 +10,8 @@ type Props = CollectionEntry<'pages'>['data']['hero'] & { scene?: 'sunrise' | 'o
 const { heading, lede, cta, scene = 'sunrise' } = Astro.props;
 ---
 
-<section data-scene class="motion-safe:not-noscript:not-data-static:h-scene">
-  <div class="motion-safe:not-noscript:not-in-data-static:min-h-lvh sticky top-0 isolate min-h-svh overflow-hidden">
+<div data-scene class={scene === 'orb' ? 'motion-safe:not-noscript:not-data-static:h-tour' : 'motion-safe:not-noscript:not-data-static:h-scene'}>
+  <section class="motion-safe:not-noscript:not-in-data-static:min-h-lvh staged:sticky staged:top-0 relative isolate min-h-svh overflow-hidden">
     <Backdrop scene={scene}>
       <Picture
         src={artwork}
@@ -26,16 +26,17 @@ const { heading, lede, cta, scene = 'sunrise' } = Astro.props;
     <div class="pt-below-header relative min-h-svh px-5 text-center">
       <div data-horizon class="h-horizon absolute inset-x-0 top-0"></div>
       <div class="motion-safe:not-noscript:animate-reveal-headline min-h-horizon pt-headroom flex translate-y-(--rise) flex-col items-center justify-center">
-        <h1 class="text-title max-w-title max-sm:opacity-(--clear)">{heading}</h1>
+        <h1 class="font-heading text-title max-w-title max-sm:opacity-(--clear)">{heading}</h1>
       </div>
-      <div class="in-data-dissolved:pointer-events-none translate-y-(--rise-note) pt-14 short:pt-4 pb-8 opacity-(--dissolve) lg:pt-10">
-        <div class="motion-safe:not-noscript:animate-reveal-details flex flex-col items-center gap-8 short:gap-4">
+      <div class="in-data-dissolved:pointer-events-none translate-y-(--rise-note) pt-14 short:pt-2 pb-8 opacity-(--dissolve) lg:pt-10">
+        <div class="motion-safe:not-noscript:animate-reveal-details flex flex-col items-center gap-8 short:gap-3">
           <p class="text-lede max-w-note opacity-80">{lede}</p>
-          <Button href={cta.href} size="small">
+          <Button href={cta.href} size="medium">
             {cta.label}
           </Button>
         </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
+  <slot />
+</div>

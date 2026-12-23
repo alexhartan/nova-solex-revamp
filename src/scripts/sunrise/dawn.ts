@@ -44,6 +44,8 @@ export class Dawn implements World {
   unit = 1;
   radius = 1;
   apex = 0;
+  middle = 0;
+  roll = 0;
   spread = 0;
   line = 0;
   sky = 0;
@@ -60,6 +62,7 @@ export class Dawn implements World {
   fill = 0;
   pointer: number | undefined;
 
+  protected opening = 1;
   protected width = 1;
   protected height = 1;
   protected lean = SWEEP_START;
@@ -100,6 +103,10 @@ export class Dawn implements World {
     return this.horizon + ARRIVAL_RISE * this.scale * (1 - this.arrival) ** 3;
   }
 
+  private get opened() {
+    return Math.min(this.scrolled / this.opening, 1);
+  }
+
   private get arrival() {
     return Math.max(Math.min(this.time / ARRIVAL_SECONDS, 1), Math.min(this.journey * 3, 1));
   }
@@ -108,7 +115,9 @@ export class Dawn implements World {
     return Math.max(this.momentum.hand, this.journey - TEXT_LEAD);
   }
 
-  resize(width: number, height: number, horizon: number) {
+  resize(width: number, height: number, horizon: number, runway: number) {
+    this.opening = runway > height ? height / runway : 1;
+    this.middle = width / 2;
     this.width = width;
     this.height = height;
     this.horizon = horizon;
@@ -118,7 +127,7 @@ export class Dawn implements World {
 
   jumpTo(scrolled: number) {
     this.scrolled = scrolled;
-    this.momentum.jumpTo(scrolled);
+    this.momentum.jumpTo(this.opened);
     this.update();
   }
 
@@ -126,7 +135,7 @@ export class Dawn implements World {
     this.time += step;
     this.drifted += step * settings.aurora;
     this.climbed += step * PARTICLE_PACE * settings.rise;
-    this.momentum.follow(this.scrolled, step);
+    this.momentum.follow(this.opened, step);
     if (this.introduced) this.followPointer(step);
     else this.sweep();
     this.update();
@@ -176,7 +185,7 @@ export class Dawn implements World {
   private placeSun(rise: number) {
     this.sunRadius = SUN_RADIUS * this.unit;
     const sunAltitude = this.radius + this.sunRadius * rise;
-    this.sunX = this.width / 2 + Math.sin(this.source) * sunAltitude;
+    this.sunX = this.middle + Math.sin(this.source) * sunAltitude;
     this.sunY = this.apex + this.radius - Math.cos(this.source) * sunAltitude;
   }
 }

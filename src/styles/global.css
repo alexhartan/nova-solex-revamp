@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 
 @custom-variant short (@media (max-height: 30rem));
+@custom-variant staged {
+  @media (prefers-reduced-motion: no-preference) and (not (scripting: none)) {
+    &:not([data-static] *) {
+      @slot;
+    }
+  }
+}
 
 @theme {
   --color-*: initial;
@@ -8,6 +15,7 @@
   --color-paper: #ffffff;
 
   --font-sans: var(--font-host-grotesk);
+  --font-heading: var(--font-host-grotesk);
 
   --text-display: clamp(2.75rem, 5vw, 6rem);
   --text-display--line-height: 0.9;
@@ -16,15 +24,20 @@
   --text-body--line-height: 1.4;
   --text-body--letter-spacing: -0.02em;
 
-  --text-title: clamp(2.375rem, 4.45vw, 5.5rem);
+  --text-title: clamp(2.75rem, 5.6vw, 7rem);
   --text-title--line-height: 0.9;
   --text-title--letter-spacing: -0.01em;
   --text-lede: clamp(1rem, 1.25vw, 1.375rem);
   --text-lede--line-height: 1.35;
+  --text-step: clamp(2rem, min(4vw, 7lvh), 5rem);
+  --text-step--line-height: 1;
   --text-label: 0.8125rem;
   --text-label--line-height: 1;
 
+  --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
+  --spacing-tour: 780lvh;
+  --spacing-indent: clamp(0.75rem, 1.75vw, 2.25rem);
   --spacing-horizon: 55svh;
   --spacing-below-header: 10svh;
   --spacing-headroom: clamp(0rem, 27svh - 10.3rem, 2.5rem);
@@ -33,6 +46,7 @@
   --container-lede: 26.5rem;
   --container-title: 10.6em;
   --container-note: 28.5em;
+  --container-step: 19.5rem;
   --container-panel: 18rem;
   --spacing-panel-body: calc(100svh - 7.5rem);
 

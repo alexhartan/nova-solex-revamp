@@ -33,7 +33,13 @@ const rampPixels = () => {
   return pixels;
 };
 
-const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, dawn: Dawn, fragmentShader: string): Promise<Renderer> => {
+const createRenderer = async (
+  gl: WebGL2RenderingContext,
+  section: HTMLElement,
+  dawn: Dawn,
+  fragmentShader: string,
+  drawText?: () => void,
+): Promise<Renderer> => {
   const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
@@ -47,6 +53,8 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
     time: uniform('uTime'),
     drift: uniform('uDrift'),
     wrap: uniform('uWrap'),
+    middle: uniform('uMiddle'),
+    roll: uniform('uRoll'),
   });
   const scenery = [
     { program: sky, at: place(sky) },
@@ -76,7 +84,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
       textHeight = line?.parentElement?.clientHeight ?? height;
       const box = heading?.getBoundingClientRect();
       if (box) headingBox = [box.left - left, box.top - top - rise, box.right - left, box.bottom - top - rise];
-      dawn.resize(width, height, horizonTop);
+      dawn.resize(width, height, horizonTop, section.offsetHeight - height);
       crowd = Math.min(width / (DESIGN_WIDTH * dawn.scale), 1);
       for (const { program, at } of scenery) {
         program.use();
@@ -97,6 +105,8 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
         gl.uniform1f(at.time, dawn.time);
         gl.uniform1f(at.drift, dawn.drifted);
         gl.uniform1f(at.wrap, dawn.wrap);
+        gl.uniform1f(at.middle, dawn.middle);
+        gl.uniform1f(at.roll, dawn.roll);
       }
       sky.use();
       gl.uniform3f(arrival, dawn.spread, dawn.line, dawn.sky);
@@ -119,6 +129,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, section: HTMLElement, 
       section.style.setProperty('--dissolve', `${1 - dawn.dissolve}`);
       section.toggleAttribute('data-dissolved', dawn.dissolve > 0.5);
       document.documentElement.toggleAttribute('data-daylight', dawn.daylight);
+      drawText?.();
     },
   };
 };
@@ -133,9 +144,10 @@ const cueText = (section: HTMLElement) => {
 export { settings };
 
 export const mountDawn =
-  (createDawn: () => Dawn, fragmentShader: string): Mount =>
+  <World extends Dawn>(createDawn: () => World, fragmentShader: string, bindText?: (section: HTMLElement, dawn: World) => () => void): Mount =>
   async (canvas, section) => {
     const dawn = createDawn();
+    const drawText = bindText?.(section, dawn);
     section.addEventListener('focusin', ({ target }) => {
       if (dawn.journey > 0.01 && (target as Element).matches(':focus-visible')) section.scrollIntoView();
     });
@@ -146,7 +158,7 @@ export const mountDawn =
       },
       { passive: true },
     );
-    await mountStage(canvas, section, dawn, (gl) => createRenderer(gl, section, dawn, fragmentShader));
+    await mountStage(canvas, section, dawn, (gl) => createRenderer(gl, section, dawn, fragmentShader, drawText));
     cueText(section);
   };
 

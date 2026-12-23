@@ -1,13 +1,13 @@
 ---
 interface Props {
   href: string;
-  size?: 'regular' | 'small';
+  size?: 'regular' | 'medium';
 }
 
 const { href, size = 'regular' } = Astro.props;
 const sizes = {
   regular: 'text-body px-8 py-4 leading-none',
-  small: 'text-label rounded-control before:absolute before:-inset-1 px-4 py-3',
+  medium: 'text-body rounded-control px-6 py-4 leading-none short:py-3.5',
 };
 ---
 

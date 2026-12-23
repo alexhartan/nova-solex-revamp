@@ -14,4 +14,17 @@ hero:
   cta:
     label: See Nova In Action
     href: '#demo'
+journey:
+  label: From discovery to operation
+  steps:
+    - title: Discover
+      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+    - title: Design
+      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+    - title: Build
+      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+    - title: Deploy
+      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
+    - title: Operate
+      text: Ship Clean-Core, cloud-ready extensions 5x faster, turning specs into working software.
 ---

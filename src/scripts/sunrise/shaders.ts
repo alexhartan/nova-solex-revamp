@@ -8,6 +8,8 @@ uniform float uSource;
 uniform float uTime;
 uniform float uDrift;
 uniform float uWrap;
+uniform float uMiddle;
+uniform float uRoll;
 uniform sampler2D uRamp;
 
 const float RAMP_START = 0.2111;
@@ -47,8 +49,8 @@ vec3 aurora(vec2 p) {
 }
 
 vec3 ring(vec2 p, float light) {
-  vec2 q = p - vec2(uView.x * 0.5, uLimb.x + uLimb.y);
-  float turn = atan(q.x, -q.y) / PI + 0.376 + (uDrift - ARRIVED) * DRIFT / RAMP_LENGTH;
+  vec2 q = p - vec2(uMiddle, uLimb.x + uLimb.y);
+  float turn = (atan(q.x, -q.y) - uRoll) / PI + 0.376 + (uDrift - ARRIVED) * DRIFT / RAMP_LENGTH;
   turn += 0.03 * sin(2.0 * PI * turn + uDrift * 0.23);
   float warmth = 0.5 + 0.5 * cos(2.0 * PI * (turn - 0.67));
   return mix(tint(GREEN, light), tint(ORANGE, light), warmth);
@@ -80,12 +82,11 @@ ${interior}
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) * uView / uResolution;
-  float middle = uView.x * 0.5;
   float apex = uLimb.x;
   float radius = uLimb.y;
   float unit = uLimb.z;
 
-  vec2 fromCenter = p - vec2(middle, apex + radius);
+  vec2 fromCenter = p - vec2(uMiddle, apex + radius);
   float height = (length(fromCenter) - radius) / unit;
   float angle = (mod(degrees(atan(fromCenter.x, -fromCenter.y) - uSource) + 180.0, 360.0) - 180.0) / uArrival.x;
   float reach = exp(-pow(angle / 28.4, 2.0));
@@ -136,7 +137,7 @@ void main() {
   float altitude = uLimb.y + age * reach * unit;
   float sway = 5.0 * sin(age * 4.0 + id * 2.4) + mix(-14.0, 14.0, random(3.9)) * age;
   float angle = (random(21.0 + cycle * 1.93) * 2.0 - 1.0) * uSpanned + sway * unit / altitude;
-  vec2 p = vec2(uView.x * 0.5 + sin(angle) * altitude, uLimb.x + uLimb.y - cos(angle) * altitude);
+  vec2 p = vec2(uMiddle + sin(angle) * altitude, uLimb.x + uLimb.y - cos(angle) * altitude);
 
   float radius = mix(0.7, 2.2, pow(random(6.4), 2.4)) * uSize * unit * uPixels;
   vRadius = max(radius, 0.6);

@@ -2,6 +2,7 @@
 import { getEntry } from 'astro:content';
 import Logo from '../assets/nova-intelligence.svg';
 import Header from '../components/sections/Header.astro';
+import OrbitSteps from '../components/sections/OrbitSteps.astro';
 import SunriseHero from '../components/sections/SunriseHero.astro';
 import ControlPanel from '../components/ui/ControlPanel.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -9,7 +10,7 @@ import { controls } from '../scripts/sunrise/controls';
 
 const page = await getEntry('pages', 'home');
 if (!page) throw new Error('Missing content entry: pages/home');
-const { title, description, scenes, hero } = page.data;
+const { title, description, scenes, hero, journey } = page.data;
 ---
 
 <BaseLayout title={title} description={description} canonical="/">
@@ -18,6 +19,8 @@ const { title, description, scenes, hero } = page.data;
     <ControlPanel slot="controls" scene="orb" groups={controls} />
   </Header>
   <main id="content">
-    <SunriseHero {...hero} scene="orb" />
+    <SunriseHero {...hero} scene="orb">
+      <OrbitSteps {...journey} />
+    </SunriseHero>
   </main>
 </BaseLayout>

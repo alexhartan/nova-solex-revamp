@@ -100,8 +100,8 @@ export const mountStage = async (
     sync();
   });
 
-  world.jumpTo(scrolled());
   resize();
+  world.jumpTo(scrolled());
   renderer.draw();
   canvas.dataset.live = '';
   sync();

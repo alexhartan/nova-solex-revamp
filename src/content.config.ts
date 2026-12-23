@@ -13,6 +13,10 @@ const pages = defineCollection({
       lede: z.string(),
       cta: z.object({ label: z.string(), href: z.string() }),
     }),
+    journey: z.object({
+      label: z.string(),
+      steps: z.array(z.object({ title: z.string(), text: z.string() })),
+    }),
   }),
 });
 
