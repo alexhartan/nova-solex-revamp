@@ -65,7 +65,6 @@ const createRenderer = async (
     drift: uniform('uDrift'),
     wrap: uniform('uWrap'),
     middle: uniform('uMiddle'),
-    roll: uniform('uRoll'),
   });
   const scenery = [
     { program: sky, at: place(sky) },
@@ -76,6 +75,7 @@ const createRenderer = async (
   const sun = sky.uniform('uSun');
   const front = sky.uniform('uFront');
   const fill = sky.uniform('uFill');
+  const roll = dust.uniform('uRoll');
   const climbed = dust.uniform('uClimbed');
   const spanned = dust.uniform('uSpanned');
   const size = dust.uniform('uSize');
@@ -119,7 +119,6 @@ const createRenderer = async (
         gl.uniform1f(at.drift, dawn.drifted);
         gl.uniform1f(at.wrap, dawn.wrap);
         gl.uniform1f(at.middle, dawn.middle);
-        gl.uniform1f(at.roll, dawn.roll);
       }
       sky.use();
       gl.uniform3f(arrival, dawn.spread, dawn.line, dawn.sky);
@@ -128,6 +127,7 @@ const createRenderer = async (
       gl.uniform1f(fill, dawn.fill);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       dust.use();
+      gl.uniform1f(roll, dawn.roll);
       gl.uniform1f(climbed, dawn.climbed);
       gl.uniform1f(spanned, dawn.spanned);
       gl.uniform1f(size, settings.size * dawn.grain);

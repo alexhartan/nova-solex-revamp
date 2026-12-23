@@ -43,7 +43,6 @@ const REVEAL_SECONDS = 1.8;
 const HIDE_SPEED = 3;
 const FAN_ANGLE = 90;
 const FAN_SPREAD = 1.2;
-const ROLL = 0.2;
 
 export class Orb extends Dawn {
   steps = 1;
@@ -144,7 +143,7 @@ export class Orb extends Dawn {
     this.radius = mix(this.radius, tourRadius, settled);
     this.apex = middleY - this.radius;
     this.middle = width / 2 - (upright ? 0 : tourRadius * TOUR_OFFSET * settled);
-    this.roll = (upright ? ROLL : -ROLL) * (this.step + settled);
+    this.roll = ((this.angleOf(0) - Math.sign(this.stepAngle) * FAN_ANGLE) * Math.PI) / 180;
 
     const zoom = this.radius / startRadius;
     this.unit = scale * zoom ** GLOW_ZOOM;
