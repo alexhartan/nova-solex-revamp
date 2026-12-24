@@ -112,7 +112,8 @@ export class Dawn implements World {
   }
 
   private get textJourney() {
-    return Math.max(this.momentum.hand, this.journey - TEXT_LEAD);
+    const { journey, momentum, openingScreens } = this;
+    return Math.max(momentum.hand * openingScreens, journey * openingScreens - TEXT_LEAD);
   }
 
   resize(width: number, height: number, horizon: number, runway: number) {

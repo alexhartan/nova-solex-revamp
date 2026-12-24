@@ -38,8 +38,8 @@ const UPRIGHT_STEP_ANGLE = -50;
 const HOLD_SHARE = 0.25;
 const STEP_SHARE = 0.8;
 const SNAP = 12;
-const ARRIVED = 0.86;
-const REVEAL_SECONDS = 1.8;
+const ARRIVED = 0.8;
+const REVEAL_SECONDS = 1.3;
 const HIDE_SPEED = 3;
 const FAN_ANGLE = 90;
 const FAN_SPREAD = 1.2;
@@ -49,6 +49,7 @@ export class Orb extends Dawn {
   steps = 1;
   spun = 0;
   readonly shine = { x: 0, y: 0, size: 1 };
+  protected readonly arrived: number = ARRIVED;
   private lure = { x: 0, y: 0 };
   private reveal = 0;
   private wheel = new Momentum(1, SNAP);
@@ -111,12 +112,12 @@ export class Orb extends Dawn {
     this.scrolled = scrolled;
     this.wheel.jumpTo(this.focus);
     super.jumpTo(scrolled);
-    this.reveal = this.journey > ARRIVED ? 1 : 0;
+    this.reveal = this.journey > this.arrived ? 1 : 0;
   }
 
   override advance(step: number) {
     this.wheel.follow(this.focus, step);
-    const pace = this.journey > ARRIVED ? 1 : -HIDE_SPEED;
+    const pace = this.journey > this.arrived ? 1 : -HIDE_SPEED;
     this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
     this.spun = (this.spun + step * settings.spin) % SPIN_LOOP;
     const full = smoothstep(FILL_START, 1, this.journey);

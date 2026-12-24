@@ -22,7 +22,7 @@ const LANDING = 0.1;
 const LEVEL_REST = 3;
 
 const OPENING_SCREENS = 0.6;
-const DISSOLVE_END = 0.88;
+const ARRIVED = 0.7;
 const CALM_START = 0.1;
 const CALM_END = 0.6;
 
@@ -53,6 +53,7 @@ const easeOut = (value: number, rest: number) => 1 - (1 - Math.min(Math.max(valu
 export class Curl extends Orb {
   readonly flight = new Flight();
   protected override readonly openingScreens = OPENING_SCREENS;
+  protected override readonly arrived = ARRIVED;
   readonly places = new Float32Array(MAX_RIDGES * NODES * 4);
   readonly sides = new Float32Array(MAX_RIDGES * NODES * 4);
   private bends = new Float32Array(NODES);
@@ -70,10 +71,6 @@ export class Curl extends Orb {
 
   get softness() {
     return mix(1, SOFTNESS, smoothstep(0, EXPOSED, this.journey));
-  }
-
-  override get dissolve() {
-    return smoothstep(0, DISSOLVE_END, this.journey);
   }
 
   get calming() {
