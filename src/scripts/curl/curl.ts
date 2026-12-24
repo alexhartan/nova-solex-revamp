@@ -9,26 +9,24 @@ const SPAN = X_END - X_START;
 const NEARBY = 3;
 const NARROWEST = 0.62;
 
-// All lines share one stream that bends into the orb. A line is only an offset from it, so the bundle stays together.
+// All lines share one arc that closes into the orb. A line is only an offset from it, so the bundle stays together and round.
 const ANCHOR = NODES / 2;
-const SPARE = NODES / 2;
-const STREAM_NODES = NODES + 2 * SPARE;
 const STREAM_X = 760;
 const STREAM_Y = 420;
 const OVERLAP = 0.24;
 const SWEEP = TAU * (1 + OVERLAP);
 const CLOSED = 0.92;
 const BEND_REST = 2.3;
-const TAIL_LAG = 0.3;
+const STRAIGHT = 1e-9;
 const LANDING = 0.1;
 const LEVEL_REST = 3;
 
-// The ring holds the center of the screen first and only moves left while it closes.
-const LIFTED = 0.33;
-const HEIGHT = 0.52;
-const LEFT_EASE = 4.4;
-const LEFT_REST = 1.75;
+const OPENING_SCREENS = 0.6;
+const DISSOLVE_END = 0.88;
+const CALM_START = 0.1;
+const CALM_END = 0.6;
 
+const DEPTH_END = 0.25;
 const GATHER_REST = 4.5;
 const BAND = 0.17;
 const BAND_END = 0.04;
@@ -54,12 +52,13 @@ const easeOut = (value: number, rest: number) => 1 - (1 - Math.min(Math.max(valu
 
 export class Curl extends Orb {
   readonly flight = new Flight();
+  protected override readonly openingScreens = OPENING_SCREENS;
   readonly places = new Float32Array(MAX_RIDGES * NODES * 4);
   readonly sides = new Float32Array(MAX_RIDGES * NODES * 4);
-  private stream = new Float32Array(STREAM_NODES * 3);
   private bends = new Float32Array(NODES);
   private pace = 1;
-  private tightness = 0;
+  private landing = 0;
+  private middleHeight = 0;
 
   get reference() {
     return Math.max(this.width / DESIGN_WIDTH, NARROWEST);
@@ -73,6 +72,14 @@ export class Curl extends Orb {
     return mix(1, SOFTNESS, smoothstep(0, EXPOSED, this.journey));
   }
 
+  override get dissolve() {
+    return smoothstep(0, DISSOLVE_END, this.journey);
+  }
+
+  get calming() {
+    return 1 - smoothstep(CALM_START, CALM_END, this.journey);
+  }
+
   private get phase() {
     return Math.min(this.journey / CLOSED, 1);
   }
@@ -83,13 +90,14 @@ export class Curl extends Orb {
   }
 
   override advance(step: number) {
+    this.flight.depth = 1 - smoothstep(0, DEPTH_END, this.journey);
     this.flight.advance(step);
     super.advance(step);
   }
 
   protected override pose() {
     super.pose();
-    this.bendStream();
+    this.bendArc();
     this.unit = this.scale * (this.berth.radius / this.restingRadius) ** 0.55;
     this.wrap = smoothstep(RIM_START, RIM_END, this.journey);
     this.line = this.sky = this.wrap;
@@ -98,47 +106,32 @@ export class Curl extends Orb {
     this.hideSun();
   }
 
-  private bendStream() {
-    const { berth, height, journey, phase, stream, width } = this;
+  private bendArc() {
+    const { berth, height, journey, phase, width } = this;
     const { angle, scaleX, scaleY } = this.flight.tilt.frame(0);
     const slant = Math.atan2(AXIS_SLOPE * scaleY, scaleX);
-    const pace = STEP * mix(SPAN * Math.hypot(scaleX, AXIS_SLOPE * scaleY), SWEEP * berth.radius, smoothstep(0, 1, phase));
-    const bendAt = (away: number) => easeOut(phase * (1 + TAIL_LAG) - TAIL_LAG * away ** 2, BEND_REST) * SWEEP * STEP;
-    const tightness = bendAt(0) / pace;
-    const radius = 1 / Math.max(tightness, 1e-6);
+    const length = mix(SPAN * Math.hypot(scaleX, AXIS_SLOPE * scaleY), SWEEP * berth.radius, smoothstep(0, 1, phase));
+    const sweep = Math.max(easeOut(phase, BEND_REST) * SWEEP, STRAIGHT);
+    const radius = length / sweep;
     const landing = angle + mix(slant, LANDING, easeOut(phase, LEVEL_REST));
 
+    // The center of the light, not the center of the ring, takes the direct way to the orb.
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const anchorX = X_START + ANCHOR * STEP * SPAN;
     const across = (anchorX - DESIGN_WIDTH / 2) * scaleX;
     const down = (STREAM_Y + AXIS_SLOPE * (anchorX - STREAM_X) - DESIGN_HEIGHT / 2) * scaleY;
-    const centerX = mix(width / 2, berth.x, 1 - (1 - journey ** LEFT_EASE) ** LEFT_REST);
-    const centerY = mix(height * HEIGHT, berth.y, smoothstep(0, 1, journey));
-    const lifted = smoothstep(0, LIFTED, journey);
-    const startX = mix(width / 2 + cos * across - sin * down, centerX + radius * Math.sin(landing), lifted);
-    const startY = mix(height / 2 + sin * across + cos * down, centerY - radius * Math.cos(landing), lifted);
+    const travelled = smoothstep(0, 1, journey);
+    const lightX = mix(width / 2 + cos * across - sin * down, berth.x, travelled);
+    const lightY = mix(height / 2 + sin * across + cos * down, berth.y, travelled);
+    const rise = Math.max((radius * Math.sin(sweep / 2)) / (sweep / 2), 0);
 
-    for (const direction of [1, -1]) {
-      let x = startX;
-      let y = startY;
-      let turn = landing;
-      for (let n = ANCHOR; n >= -SPARE && n < NODES + SPARE; n += direction) {
-        const at = (n + SPARE) * 3;
-        stream[at] = x;
-        stream[at + 1] = y;
-        stream[at + 2] = turn;
-        const half = (direction * bendAt(2 * (n - ANCHOR) * STEP)) / 2;
-        x += direction * Math.cos(turn + half) * pace;
-        y += direction * Math.sin(turn + half) * pace;
-        turn += 2 * half;
-      }
-    }
-    this.pace = pace;
-    this.tightness = tightness;
+    this.pace = length * STEP;
+    this.landing = landing;
     this.radius = radius;
-    this.middle = startX - radius * Math.sin(landing);
-    this.apex = startY + radius * Math.cos(landing) - radius;
+    this.middle = lightX - rise * Math.sin(landing);
+    this.middleHeight = lightY + rise * Math.cos(landing);
+    this.apex = this.middleHeight - radius;
   }
 
   write() {
@@ -147,7 +140,7 @@ export class Curl extends Orb {
   }
 
   private writeStrand({ age, index }: Ridge, row: number, scaleX: number, scaleY: number) {
-    const { bends, flight, journey, pace, phase, places, radius, sides, stream, tightness } = this;
+    const { bends, flight, journey, landing, middle, middleHeight, pace, phase, places, radius, sides } = this;
     const slant = Math.atan2(AXIS_SLOPE * scaleY, scaleX);
     const gathered = easeOut(phase, GATHER_REST);
     const loose = (1 - gathered) * scaleY;
@@ -166,15 +159,11 @@ export class Curl extends Orb {
     for (let n = 0; n < NODES; n++) {
       const at = first + n * 4;
       const drop = (flight.nodes[at]! - STREAM_Y - AXIS_SLOPE * (X_START + n * STEP * SPAN - STREAM_X)) * loose;
-      const slid = SPARE + n + (drop * Math.sin(slant)) / pace;
-      const node = Math.min(Math.max(Math.floor(slid), 0), STREAM_NODES - 2);
-      const within = slid - node;
-      const from = node * 3;
-      const turn = mix(stream[from + 2]!, stream[from + 5]!, Math.min(Math.max(within, 0), 1));
+      const turn = landing + ((n - ANCHOR) * pace + drop * Math.sin(slant)) / radius;
       const away = drop * Math.cos(slant) + offset;
-      const inward = away / (1 + Math.max(away, 0) * tightness);
-      places[at] = mix(stream[from]!, stream[from + 3]!, within) - Math.sin(turn) * inward + shiftX;
-      places[at + 1] = mix(stream[from + 1]!, stream[from + 4]!, within) + Math.cos(turn) * inward + shiftY;
+      const ring = radius - away / (1 + Math.max(away, 0) / radius);
+      places[at] = middle + Math.sin(turn) * ring + shiftX;
+      places[at + 1] = middleHeight - Math.cos(turn) * ring + shiftY;
       places[at + 2] = flight.nodes[at + 2]!;
       places[at + 3] = flight.nodes[at + 3]!;
       sides[at] = -Math.sin(turn - slant);

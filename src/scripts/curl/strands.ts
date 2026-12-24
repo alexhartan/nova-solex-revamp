@@ -79,7 +79,7 @@ export const createStrands = async (gl: WebGL2RenderingContext, curl: Curl) => {
     gl.uniform2f(resolution, wide, tall);
     gl.uniform2f(view, curl.width, curl.height);
     gl.uniform4fv(calm, calmBoxes);
-    gl.uniform1f(calming, 1 - curl.dissolve);
+    gl.uniform1f(calming, curl.calming);
   };
 
   return () => {

@@ -63,6 +63,7 @@ export class Dawn implements World {
   fill = 0;
   pointer: { x: number; y: number } | undefined;
 
+  protected readonly openingScreens: number = 1;
   protected opening = 1;
   protected lean = SWEEP_START;
   private momentum: Momentum;
@@ -115,7 +116,7 @@ export class Dawn implements World {
   }
 
   resize(width: number, height: number, horizon: number, runway: number) {
-    this.opening = runway > height ? height / runway : 1;
+    this.opening = runway > height ? (this.openingScreens * height) / runway : 1;
     this.middle = width / 2;
     this.width = width;
     this.height = height;

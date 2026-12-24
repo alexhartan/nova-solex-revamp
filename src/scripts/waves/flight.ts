@@ -66,6 +66,11 @@ const LIGHT_TAIL = 260;
 const LIGHT_ENTRY = 220;
 const LIGHT_EXIT = LIGHT_TAIL * 5;
 
+// Below the middle of the wave field the lines fade out, slowly first.
+const DEPTH_START = 0.55;
+const DEPTH_END = 0.94;
+const DEPTH_EASE = 1.7;
+
 const EDGE = 0.14;
 const EDGE_LEVEL = 0.025;
 const SWEEP = 0.6;
@@ -134,6 +139,7 @@ export class Flight implements World {
   ridges: Ridge[] = [];
   scrolled = 0;
   time = 0;
+  depth = 1;
 
   private waves: Light[] = [];
   private pulses: Light[] = [];
@@ -242,7 +248,9 @@ export class Flight implements World {
     const edge = mix(EDGE, EDGE_LEVEL, this.opened);
     const wait = edge * SWEEP * mix(1 - along, along, this.flowHeading);
     const progress = age / FLIGHT_SECONDS;
-    return smoothstep(0, edge, progress - wait) * smoothstep(0, edge, 1 - progress - wait);
+    const deep = Math.min(Math.max((progress - DEPTH_START) / (DEPTH_END - DEPTH_START), 0), 1) ** DEPTH_EASE;
+    const dimming = (1 - deep * this.depth * (1 - this.opened)) ** 2;
+    return smoothstep(0, edge, progress - wait) * smoothstep(0, edge, 1 - progress - wait) * dimming;
   }
 
   private writeRidge({ age, index, look, phase }: Ridge, row: number) {

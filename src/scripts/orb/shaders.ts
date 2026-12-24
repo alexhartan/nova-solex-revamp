@@ -30,7 +30,8 @@ vec3 inhabit(vec3 color, vec2 q) {
   if (uFill <= 0.0) return color;
   float r = length(q);
   if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
-  return 1.0 - (1.0 - color) * (1.0 - textureLod(uStar, gl_FragCoord.xy / uResolution, 0.0).rgb);
+  float soft = mix(1.0 - smoothstep(0.5, 1.0, r), 1.0, uArrival.y);
+  return 1.0 - (1.0 - color) * (1.0 - soft * textureLod(uStar, gl_FragCoord.xy / uResolution, 0.0).rgb);
 }`);
 
 export const starShader = `#version 300 es
