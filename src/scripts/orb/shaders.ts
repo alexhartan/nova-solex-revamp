@@ -18,30 +18,22 @@ float weave(float turns, float row) {
 
 export const orbShader = skyShader(`${weaving}
 uniform highp sampler2D uStar;
-uniform sampler2D uSurface;
-uniform float uRelief;
-uniform vec2 uLamp;
+uniform vec3 uLamp;
+uniform vec2 uStatic;
+uniform float uGrain;
 uniform float uDusk;
 
-const float TILE = 1.15;
-const float FINE = 2.3;
-const float DEPTH = 0.65;
+const float GRAIN_SIZE = 0.9;
 
-// The surface map is bent around the ball: slopes in rg, height in b.
-vec3 surface(vec2 q, float r) {
-  vec2 bent = q * asin(r) / max(r, 1e-3) / TILE + 0.37;
-  float texels = float(textureSize(uSurface, 0).x) * uView.x / (TILE * uLimb.y * uResolution.x);
-  float lod = log2(texels) - 0.5 * log2(1.0 - r * r);
-  vec3 broad = textureLod(uSurface, bent, lod).rgb - 0.5;
-  vec3 fine = textureLod(uSurface, mat2(0.8, 0.6, -0.6, 0.8) * bent * FINE, lod + log2(FINE)).rgb - 0.5;
-  fine.xy = mat2(0.8, -0.6, 0.6, 0.8) * fine.xy;
-  return broad + 0.6 * fine;
-}
-
-float relief(vec2 q, float r) {
-  vec3 ground = surface(q, r);
-  vec2 lit = uLamp + vec2(0.35, -0.5) - q;
-  return dot(ground.xy, lit / (length(lit) + 0.3)) + 0.5 * ground.z;
+// The white of the shine breaks up into grains that change like the static of a television.
+vec3 speckle(vec3 star, vec2 q) {
+  vec2 away = (q - uLamp.xy) / uLamp.z;
+  float spot = exp(-dot(away, away) / 0.16);
+  float white = min(star.r, min(star.g, star.b));
+  vec2 cell = gl_FragCoord.xy / max(round(GRAIN_SIZE * uResolution.x / uView.x), 1.0);
+  float noise = 0.5 * (hash(floor(cell) + uStatic) + hash(floor(0.5 * cell) + uStatic.yx));
+  float grain = smoothstep(noise - 0.15, noise + 0.15, white);
+  return clamp(star + 0.75 * uGrain * spot * (grain - white), 0.0, 1.0);
 }
 
 float corona(vec2 q, float altitude) {
@@ -68,8 +60,7 @@ vec3 embody(vec3 color, vec2 q) {
   if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
   float soft = mix(1.0 - smoothstep(0.5, 1.0, r), 1.0, uArrival.y);
   vec3 star = textureLod(uStar, gl_FragCoord.xy / uResolution, 0.0).rgb;
-  float bright = max(star.r, max(star.g, star.b));
-  if (uRelief > 0.0) star *= max(1.0 + DEPTH * uRelief * smoothstep(0.1, 0.8, bright) * relief(q, r), 0.0);
+  if (uGrain > 0.0) star = speckle(star, q);
   return 1.0 - (1.0 - color) * (1.0 - soft * star);
 }
 
@@ -181,50 +172,6 @@ void main() {
   star = over(star, blaze * ember(near), EMBER, 1.0);
   star = over(star, blaze * mint(near), JADE, 1.0);
   outColor.rgb = 1.0 - exp(-1.6 * uEnergy * uFill * uFill * star);
-}`;
-
-export const surfaceShader = `#version 300 es
-precision highp float;
-
-uniform float uSize;
-out vec4 outColor;
-
-const float CELLS = 7.0;
-
-float pull(vec2 cell, vec2 f, vec2 corner) {
-  vec3 p = fract((mod(cell + corner, CELLS) + 1.0).xyx * 0.1031);
-  p += dot(p, p.yzx + 33.33);
-  float angle = 6.28318531 * fract((p.x + p.y) * p.z);
-  return dot(vec2(cos(angle), sin(angle)), f - corner);
-}
-
-float noise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 f = p - cell;
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  float top = mix(pull(cell, f, vec2(0.0)), pull(cell, f, vec2(1.0, 0.0)), u.x);
-  return mix(top, mix(pull(cell, f, vec2(0.0, 1.0)), pull(cell, f, vec2(1.0)), u.x), u.y);
-}
-
-// A whole-number turn between the layers hides the grid and still repeats without a seam.
-float height(vec2 p) {
-  p *= CELLS;
-  p += 0.3 * vec2(noise(p), noise(p.yx + 3.0));
-  float sum = 0.0;
-  float share = 0.4;
-  for (int layer = 0; layer < 5; layer++) {
-    sum += share * (1.0 - 2.0 * abs(noise(p)));
-    p = mat2(2.0, 1.0, -1.0, 2.0) * p;
-    share *= 0.56;
-  }
-  return sum;
-}
-
-void main() {
-  vec2 p = gl_FragCoord.xy / uSize;
-  float here = height(p);
-  vec2 slope = vec2(height(p + vec2(1.0 / uSize, 0.0)), height(p + vec2(0.0, 1.0 / uSize))) - here;
-  outColor = vec4(0.5 + 5.0 * slope, 0.04 + 0.8 * here, 1.0);
 }`;
 
 export const blurShader = `#version 300 es

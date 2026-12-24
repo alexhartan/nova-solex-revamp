@@ -1,35 +1,30 @@
 import { mix, smoothstep } from '../scene/math';
 import type { Orb } from './orb';
 
-const TAU = Math.PI * 2;
-
-const LOCK_FROM = 0.3;
-const LOCK_SECONDS = 2;
-const RELEASE_SPEED = 3;
-const SWING = 0.55;
-const SWING_START = -2.4;
-const SWING_TURNS = 1.35;
-const SWING_END = 0.66;
+const APPEAR_START = 0.005;
+const APPEAR_END = 0.14;
+const ARMS_START = 0.3;
 const SPREAD = 9;
 
-// The letters N, O, V, A and N again. Each starts as mixed bands of the logo and then holds.
-const SPELLING = [0, 1, 2, 3, 0];
-const SPELL_START = 0.04;
-const SPELL_END = 0.78;
-const SCRAMBLED = 0.5;
-const FLICKER = 0.045;
+// The letters N, O, V, A roll past at a constant pace. The last round slows down and stops on N.
+const LETTERS = 4;
 const CELL = 60;
+const PACE = 10;
+const SLOWDOWN = 2.5;
+const SLOW_SECONDS = (LETTERS * SLOWDOWN) / PACE;
+const SPIN_SECONDS = 0.6;
+const SPIN_LIMIT = 4;
+const TWITCHES = 3;
 const JITTER = 7;
 
-const LINK_LOCK = 0.74;
-const LINK_VOYAGE = 0.94;
-const LINE_SECONDS = 1;
-const READ_SPEED = 62;
-const READ_GRIP = 7;
-const UNREAD_SPEED = 260;
+const LANDED = 0.94;
+const LIFTED = 0.8;
+const LINE_SECONDS = 0.9;
+const LINE_OVER = 0.85;
+const READ_SECONDS = 2;
+const RETURN_SPEED = 4;
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
-const easeOut = (value: number) => 1 - (1 - clamp(value)) ** 3;
 const random = (seed: number) => {
   const wave = Math.sin(seed * 127.1) * 43758.5453;
   return wave - Math.floor(wave);
@@ -45,12 +40,16 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
   const bands = [...mission.querySelectorAll('[data-band]')];
   const glyphs = [...mission.querySelectorAll('[data-glyph]')];
   let time = orb.time;
-  let lock = 0;
+  let present = 0;
+  let spun = 0;
+  let round = 0;
+  let turned = 0;
+  let slowing = false;
+  let slowed = 0;
+  let linked = false;
   let drawn = 0;
   let read = 0;
   let lit = 0;
-  let shown = false;
-  let spelled = -1;
 
   orb.findDock = () => {
     const stage = mission.getBoundingClientRect();
@@ -58,35 +57,56 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     return { x: left - stage.left, y: top - stage.top, radius: width };
   };
 
-  const spell = () => {
-    if (lock === spelled) return;
-    spelled = lock;
-    const place = clamp((lock - SPELL_START) / (SPELL_END - SPELL_START)) * SPELLING.length;
-    const slot = Math.min(Math.floor(place), SPELLING.length - 1);
-    const scrambled = place - slot < SCRAMBLED;
-    const tick = Math.floor((lock * LOCK_SECONDS) / FLICKER);
-    letter.setAttribute('visibility', scrambled ? 'hidden' : 'visible');
-    letter.setAttribute('transform', `translate(${-CELL * SPELLING[slot]!})`);
-    bands.forEach((band, i) => {
-      const seed = tick * 7 + i * 3.7;
-      const settled = random(seed + 0.5) < (place - slot) / SCRAMBLED;
-      const index = settled ? SPELLING[slot]! : Math.floor(random(seed) * 4);
-      const jitter = settled ? 0 : (random(seed + 1.3) - 0.5) * JITTER;
-      band.setAttribute('visibility', scrambled ? 'visible' : 'hidden');
-      band.setAttribute('transform', `translate(${(jitter - CELL * index).toFixed(2)})`);
-    });
+  const roll = (step: number) => {
+    if (slowing) {
+      slowed = Math.min(slowed + step / SLOW_SECONDS, 1);
+      turned = LETTERS * (1 - (1 - slowed) ** SLOWDOWN);
+      return;
+    }
+    spun += step;
+    turned += PACE * step;
+    if (turned < LETTERS) return;
+    turned -= LETTERS;
+    round++;
+    slowing = (orb.docking && spun > SPIN_SECONDS) || spun > SPIN_LIMIT;
+    if (slowing) slowed = turned / PACE / SLOW_SECONDS;
   };
 
-  const aim = () => {
-    const settling = easeOut(lock / SWING_END);
-    const swing = orb.radius * SWING * (1 - settling);
-    const angle = SWING_START + TAU * SWING_TURNS * settling;
-    const x = orb.middle + swing * Math.cos(angle);
-    const y = orb.middleY + swing * Math.sin(angle);
-    sight.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
-    sight.style.opacity = smoothstep(0, 0.1, lock).toFixed(3);
-    sight.style.setProperty('--arms', mix(0.22, 1, easeOut((lock - 0.45) / 0.4)).toFixed(4));
-    sight.style.setProperty('--spread', `${(SPREAD * (1 - easeOut((lock - 0.5) / 0.28))).toFixed(2)}px`);
+  const reset = () => {
+    spun = round = turned = slowed = 0;
+    slowing = false;
+  };
+
+  const spell = () => {
+    const energy = (1 - slowed) ** (SLOWDOWN - 1);
+    const settled = slowing && turned > LETTERS - 0.1;
+    const passed = Math.floor(turned);
+    letter.setAttribute('visibility', settled ? 'visible' : 'hidden');
+    bands.forEach((band, i) => {
+      const seed = 5.1 * (round * LETTERS + passed) + 2.3 * i;
+      const next = turned - passed > 0.1 + 0.8 * random(seed) ? 1 : 0;
+      const twitch = Math.floor(turned * TWITCHES + 0.37 * i) + round * LETTERS * TWITCHES;
+      const jitter = (random(3.1 * twitch + 7.7 * i) - 0.5) * JITTER * energy;
+      band.setAttribute('visibility', settled ? 'hidden' : 'visible');
+      band.setAttribute('transform', `translate(${(jitter - CELL * ((passed + next) % LETTERS)).toFixed(2)})`);
+    });
+    return settled;
+  };
+
+  const aim = (zoom: number) => {
+    sight.style.transform = `translate(${orb.middle.toFixed(2)}px, ${orb.middleY.toFixed(2)}px)`;
+    sight.style.opacity = present.toFixed(3);
+    sight.style.setProperty('--zoom', zoom.toFixed(4));
+    sight.style.setProperty('--arms', mix(ARMS_START, 1, smoothstep(0, 1, orb.voyage)).toFixed(4));
+    sight.style.setProperty('--spread', `${(SPREAD * (1 - smoothstep(0, 0.7, slowed))).toFixed(2)}px`);
+  };
+
+  const link = (step: number, settled: boolean) => {
+    linked = settled && orb.voyage > (linked ? LIFTED : LANDED);
+    drawn = clamp(drawn + (linked ? step : -RETURN_SPEED * step) / LINE_SECONDS);
+    if (!linked) read = Math.max(read - (RETURN_SPEED * step * glyphs.length) / READ_SECONDS, 0);
+    else if (drawn > LINE_OVER) read = Math.min(read + (step * glyphs.length) / READ_SECONDS, glyphs.length);
+    mission.toggleAttribute('data-linked', drawn > 0.3);
   };
 
   const highlight = () => {
@@ -98,21 +118,15 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
   return () => {
     const step = Math.min(Math.max(orb.time - time, 0), 0.1);
     time = orb.time;
-    const { voyage } = orb;
-    lock = clamp(lock + (voyage > LOCK_FROM ? step : -step * RELEASE_SPEED) / LOCK_SECONDS);
-    if (!lock && !shown) return;
-    shown = lock > 0;
-    const linked = lock > LINK_LOCK && voyage > LINK_VOYAGE;
-    drawn = clamp(drawn + (linked ? step : -step * RELEASE_SPEED) / LINE_SECONDS);
-    const goal = drawn > 0.6 ? orb.reading * glyphs.length : 0;
-    read =
-      goal > read
-        ? read + Math.min((goal - read) * (1 - Math.exp(-step * READ_GRIP)) + step, READ_SPEED * step, goal - read)
-        : Math.max(goal, read - UNREAD_SPEED * step);
-    spell();
-    aim();
-    line.style.transform = `translate(${(orb.middle - (orb.dock?.x ?? 0)).toFixed(2)}px, ${orb.middleY.toFixed(2)}px) scaleX(${smoothstep(0, 1, drawn).toFixed(4)})`;
-    mission.toggleAttribute('data-linked', drawn > 0.3);
+    const { dock: berth, middle, middleY, radius, voyage } = orb;
+    const before = present;
+    present = smoothstep(APPEAR_START, APPEAR_END, voyage);
+    if (!berth || !(present || before || drawn || read)) return;
+    if (present) roll(step);
+    else reset();
+    link(step, spell());
+    aim(radius / berth.radius);
+    line.style.transform = `translate(${(middle - berth.x).toFixed(2)}px, ${middleY.toFixed(2)}px) scaleX(${smoothstep(0, 1, drawn).toFixed(4)})`;
     highlight();
   };
 };

@@ -46,13 +46,15 @@ const FAN_SPREAD = 1.2;
 const LEAVE_ANGLE = 50;
 const LEAVE_END = 0.35;
 
-// Scroll after the steps, in screens: the orb travels to its dock, then the statement is read.
-const MISSION_SCREENS = 1.4;
+// Scroll after the steps, in screens: the orb travels to its dock and rests there.
+const MISSION_SCREENS = 0.9;
 const VOYAGE_SCREENS = 0.6;
-const READ_START = 0.5;
-const READ_END = 1.15;
 const VOYAGE_PACE = 3.5;
-const DOCKED_SHINE = { x: 0.34, y: -0.1 };
+const DOCKING = 0.8;
+// The shine makes room for the letter in the middle of the orb.
+const DOCKED_SHINE = { x: 0.44, y: -0.17, size: 0.75 };
+const ASIDE_END = 0.2;
+const CLEARANCE = 0.48;
 const SHINE_LIMIT = 0.8;
 
 export interface Berth {
@@ -68,6 +70,7 @@ export class Orb extends Dawn {
   readonly shine = { x: 0, y: 0, size: 1 };
   protected readonly arrived: number = ARRIVED;
   private lure = { x: 0, y: 0 };
+  private trail = { x: 0, y: 0 };
   findDock: (() => Berth) | undefined;
   dock: Berth | undefined;
   private closing = 0;
@@ -99,8 +102,9 @@ export class Orb extends Dawn {
     return this.departure.journey;
   }
 
-  get reading() {
-    return Math.min(Math.max((this.departed - READ_START) / (READ_END - READ_START), 0), 1);
+  // The scroll is at the dock and the orb follows it.
+  get docking() {
+    return this.departure.hand > DOCKING;
   }
 
   get shrunk() {
@@ -111,12 +115,9 @@ export class Orb extends Dawn {
     return smoothstep(0, LEAVE_END, this.voyage);
   }
 
-  private get departed() {
-    return this.closing ? (Math.max(this.scrolled - 1 + this.closing, 0) / this.closing) * MISSION_SCREENS : 0;
-  }
-
   private get sailed() {
-    return Math.min(this.departed / VOYAGE_SCREENS, 1);
+    const { closing, scrolled } = this;
+    return closing ? Math.min((Math.max(scrolled - 1 + closing, 0) / closing) * (MISSION_SCREENS / VOYAGE_SCREENS), 1) : 0;
   }
 
   get middleY() {
@@ -181,21 +182,28 @@ export class Orb extends Dawn {
 
   // The light reaches furthest when the cursor is on the rim and relaxes when it is far away.
   private moveShine(step: number) {
-    const { lure, middle, middleY, pointer, radius, shine } = this;
+    const { lure, middle, middleY, pointer, radius, shine, trail } = this;
     const x = pointer ? (pointer.x - middle) / radius : 0;
     const y = pointer ? (pointer.y - middleY) / radius : 0;
     const near = pointer ? settings.shine / (1 + x * x + y * y) : 0;
     const share = 1 - Math.exp(-step * SHINE_RATE);
-    const aside = smoothstep(0, 1, this.voyage) * (1 - 0.5 * Math.min(near, 1));
-    const towardX = near * x + DOCKED_SHINE.x * aside;
-    const towardY = near * y + DOCKED_SHINE.y * aside;
-    const held = Math.min(SHINE_LIMIT / Math.max(Math.hypot(towardX, towardY), SHINE_LIMIT), 1);
-    lure.x += (towardX * held - lure.x) * share;
-    lure.y += (towardY * held - lure.y) * share;
-    const stir = Math.hypot(lure.x - shine.x, lure.y - shine.y);
-    shine.x += (lure.x - shine.x) * share;
-    shine.y += (lure.y - shine.y) * share;
-    shine.size += (1 + SHINE_GROWTH * near + SHINE_STIR * stir - shine.size) * share;
+    const aside = smoothstep(0, ASIDE_END, this.voyage);
+    const asideX = DOCKED_SHINE.x * aside;
+    const asideY = DOCKED_SHINE.y * aside;
+    const yielding = 1 - 0.5 * Math.min(near, 1);
+    const towardX = near * x + asideX * yielding;
+    const towardY = near * y + asideY * yielding;
+    const distance = Math.hypot(towardX, towardY);
+    const held = Math.min(Math.max(distance, CLEARANCE * aside), SHINE_LIMIT) / Math.max(distance, 1e-3);
+    lure.x += (towardX * held - asideX - lure.x) * share;
+    lure.y += (towardY * held - asideY - lure.y) * share;
+    const stir = Math.hypot(lure.x - trail.x, lure.y - trail.y);
+    trail.x += (lure.x - trail.x) * share;
+    trail.y += (lure.y - trail.y) * share;
+    shine.x = trail.x + asideX;
+    shine.y = trail.y + asideY;
+    const size = mix(1, DOCKED_SHINE.size, aside) * (1 + SHINE_GROWTH * near + SHINE_STIR * stir);
+    shine.size += (size - shine.size) * share;
   }
 
   protected override pose() {

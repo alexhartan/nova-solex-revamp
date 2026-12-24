@@ -7,7 +7,7 @@ type Props = CollectionEntry<'pages'>['data']['customers'];
 const { label, logos, more } = Astro.props;
 ---
 
-<div data-customers class="border-paper/30 flex flex-col gap-3 border-t py-5 lg:gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
+<div data-customers class="border-paper/15 flex flex-col gap-3 border-t py-5 lg:gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
   <p class="text-caption text-paper/75 xl:max-w-caption font-medium">{label}</p>
   <ul class="grid grid-cols-3 items-center justify-items-center gap-x-6 gap-y-3 lg:flex lg:justify-between xl:max-w-customers xl:grow">
     {logos.map(({ name, image, width }) => (
@@ -19,7 +19,7 @@ const { label, logos, more } = Astro.props;
           height={Math.round((width * image.height) / image.width)}
           {...(image.format !== 'svg' && { densities: [1, 2, 3] })}
           loading="eager"
-          class="h-auto max-w-full opacity-80"
+          class="h-auto max-w-full opacity-50"
         />
       </li>
     ))}

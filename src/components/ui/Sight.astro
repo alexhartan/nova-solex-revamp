@@ -1,17 +1,17 @@
 ---
+const arms = ['', '-scale-x-100', 'rotate-90', 'rotate-90 -scale-x-100'];
 const bands = [0, 5, 10, 15];
 ---
 
 <div data-sight aria-hidden="true" class="pointer-events-none absolute top-0 left-0 opacity-0 will-change-transform">
-  <div class="from-ink/35 absolute -top-10 -left-10 size-20 rounded-full bg-radial to-transparent to-70%"></div>
-  {['rotate-0', 'rotate-90', 'rotate-180', '-rotate-90'].map((turn) => (
+  {arms.map((turn) => (
     <div class:list={['absolute top-0 left-0 size-0', turn]}>
-      <div class="to-paper/30 ml-sight h-px w-(--sight-arm) origin-left scale-x-(--arms,1) bg-linear-to-l from-transparent"></div>
+      <div class="w-max origin-left scale-x-(--zoom,1)">
+        <div class="to-paper/30 ml-sight h-px w-(--sight-arm) origin-left translate-x-(--spread,0px) scale-x-(--arms,1) bg-linear-to-l from-transparent"></div>
+      </div>
     </div>
   ))}
   <svg width="32" height="32" viewBox="-16 -16 32 32" fill="none" class="absolute -top-4 -left-4 overflow-visible">
-    <path d="M-12.5 -12H-15V12H-12.5" class="stroke-paper/50 -translate-x-(--spread,0px)"></path>
-    <path d="M12.5 -12H15V12H12.5" class="stroke-paper/50 translate-x-(--spread,0px)"></path>
     <defs>
       <g id="reel">
         <path
@@ -32,15 +32,19 @@ const bands = [0, 5, 10, 15];
         />
       </g>
     </defs>
-    <g class="fill-paper">
-      <svg x="-8.25" y="-5.5" width="16.5" height="11" viewBox="0 0 30 20">
-        <use data-letter href="#reel"></use>
-      </svg>
-      {bands.map((top) => (
-        <svg x="-10.45" y={-5.5 + top * 0.55} width="20.9" height="2.75" viewBox={`-4 ${top} 38 5`}>
-          <use data-band href="#reel" visibility="hidden"></use>
+    <g class="scale-(--zoom,1)">
+      <path d="M-12.5 -12H-15V12H-12.5" vector-effect="non-scaling-stroke" class="stroke-paper/50 -translate-x-(--spread,0px)"></path>
+      <path d="M12.5 -12H15V12H12.5" vector-effect="non-scaling-stroke" class="stroke-paper/50 translate-x-(--spread,0px)"></path>
+      <g class="fill-paper">
+        <svg x="-8.25" y="-5.5" width="16.5" height="11" viewBox="0 0 30 20">
+          <use data-letter href="#reel"></use>
         </svg>
-      ))}
+        {bands.map((top) => (
+          <svg x="-10.45" y={-5.5 + top * 0.55} width="20.9" height="2.75" viewBox={`-4 ${top} 38 5`}>
+            <use data-band href="#reel" visibility="hidden"></use>
+          </svg>
+        ))}
+      </g>
     </g>
   </svg>
 </div>
