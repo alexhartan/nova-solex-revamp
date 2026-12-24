@@ -13,6 +13,7 @@
   --color-*: initial;
   --color-ink: #090909;
   --color-paper: #ffffff;
+  --color-mint: #b8e5b9;
 
   --font-sans: var(--font-host-grotesk);
   --font-heading: var(--font-kmr-apparat);
@@ -31,6 +32,11 @@
   --text-lede--line-height: 1.35;
   --text-step: clamp(2rem, min(4vw, 7lvh), 5rem);
   --text-step--line-height: 1;
+  --text-statement: clamp(1.75rem, 3.264vw, 4.5rem);
+  --text-statement--line-height: 1.24;
+  --text-statement--letter-spacing: -0.045em;
+  --text-eyebrow: 0.875rem;
+  --text-eyebrow--line-height: 1.3;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.3;
   --text-caption--letter-spacing: -0.02em;
@@ -39,10 +45,11 @@
 
   --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
-  --spacing-tour: 340lvh;
-  --spacing-tour-brief: 300lvh;
+  --spacing-tour: 480lvh;
+  --spacing-tour-brief: 440lvh;
   --spacing-bearing: 0.068em;
   --spacing-bearing-round: 0.02em;
+  --spacing-sight: 1.21875rem;
   --spacing-horizon: 55svh;
   --spacing-below-header: 10svh;
   --spacing-headroom: clamp(0rem, 27svh - 10.3rem, 2.5rem);
@@ -52,6 +59,7 @@
   --container-title: 10.6em;
   --container-caption: 8.5rem;
   --container-customers: 72rem;
+  --container-statement: 18.7em;
   --container-note: 28.5em;
   --container-step: 22rem;
   --container-panel: 18rem;
@@ -63,10 +71,21 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-soft: cubic-bezier(0.45, 0, 0.35, 1);
 
+  --animate-wave: wave 800ms var(--ease-out-soft);
   --animate-arrive: arrive 800ms var(--ease-in-out-soft);
 
   --animate-reveal-headline: reveal 800ms var(--ease-in-out-soft) 2000ms backwards;
   --animate-reveal-details: reveal 800ms var(--ease-in-out-soft) 2250ms backwards;
+
+  @keyframes wave {
+    from {
+      color: color-mix(in srgb, var(--color-paper) 20%, transparent);
+    }
+    18%,
+    35% {
+      color: var(--color-paper);
+    }
+  }
 
   @keyframes arrive {
     from {
@@ -78,6 +97,25 @@
     from {
       opacity: 0;
     }
+  }
+}
+
+@utility docked {
+  --sight-arm: calc(var(--dock-radius) * 1.48 - var(--spacing-sight));
+  --dock-x: 18.33%;
+  --dock-y: 40lvh;
+  --dock-radius: min(14.6lvh, 7.7vw);
+  --eyebrow-x: 35.2%;
+  --statement-x: 35.2%;
+  --statement-y: calc(40lvh + 13px);
+
+  @media (orientation: portrait) {
+    --dock-x: 25%;
+    --dock-y: 26lvh;
+    --dock-radius: 20.5vw;
+    --eyebrow-x: 48%;
+    --statement-x: 5%;
+    --statement-y: calc(26lvh + 20.5vw + 2rem);
   }
 }
 

@@ -43,6 +43,23 @@ const REVEAL_SECONDS = 1.3;
 const HIDE_SPEED = 3;
 const FAN_ANGLE = 90;
 const FAN_SPREAD = 1.2;
+const LEAVE_ANGLE = 50;
+const LEAVE_END = 0.35;
+
+// Scroll after the steps, in screens: the orb travels to its dock, then the statement is read.
+const MISSION_SCREENS = 1.4;
+const VOYAGE_SCREENS = 0.6;
+const READ_START = 0.5;
+const READ_END = 1.15;
+const VOYAGE_PACE = 3.5;
+const DOCKED_SHINE = { x: 0.34, y: -0.1 };
+const SHINE_LIMIT = 0.8;
+
+export interface Berth {
+  x: number;
+  y: number;
+  radius: number;
+}
 
 export class Orb extends Dawn {
   override readonly dusty = false;
@@ -51,6 +68,10 @@ export class Orb extends Dawn {
   readonly shine = { x: 0, y: 0, size: 1 };
   protected readonly arrived: number = ARRIVED;
   private lure = { x: 0, y: 0 };
+  findDock: (() => Berth) | undefined;
+  dock: Berth | undefined;
+  private closing = 0;
+  private departure = new Momentum(VOYAGE_PACE);
   private reveal = 0;
   private wheel = new Momentum(1, SNAP);
 
@@ -67,11 +88,35 @@ export class Orb extends Dawn {
   }
 
   get shown() {
-    return smoothstep(0, 0.75, this.reveal);
+    return smoothstep(0, 0.75, this.reveal) * (1 - this.leaving);
   }
 
   get landed() {
-    return this.reveal > 0.72;
+    return this.reveal > 0.72 && this.leaving < 0.1;
+  }
+
+  get voyage() {
+    return this.departure.journey;
+  }
+
+  get reading() {
+    return Math.min(Math.max((this.departed - READ_START) / (READ_END - READ_START), 0), 1);
+  }
+
+  get shrunk() {
+    return Math.min(this.radius / this.berth.radius, 1);
+  }
+
+  private get leaving() {
+    return smoothstep(0, LEAVE_END, this.voyage);
+  }
+
+  private get departed() {
+    return this.closing ? (Math.max(this.scrolled - 1 + this.closing, 0) / this.closing) * MISSION_SCREENS : 0;
+  }
+
+  private get sailed() {
+    return Math.min(this.departed / VOYAGE_SCREENS, 1);
   }
 
   get middleY() {
@@ -89,7 +134,7 @@ export class Orb extends Dawn {
   angleOf(index: number) {
     const left = 1 - this.reveal;
     const spacing = this.stepAngle * (1 + FAN_SPREAD * left ** 2);
-    return (index - this.step) * spacing + Math.sign(this.stepAngle) * FAN_ANGLE * left ** 3;
+    return (index - this.step) * spacing + Math.sign(this.stepAngle) * (FAN_ANGLE * left ** 3 - LEAVE_ANGLE * this.leaving);
   }
 
   private get upright() {
@@ -97,19 +142,26 @@ export class Orb extends Dawn {
   }
 
   private get toured() {
-    const { opening, scrolled, steps } = this;
-    if (opening >= 1) return 0;
-    return (Math.max(scrolled - opening, 0) / (1 - opening)) * (HOLD_SHARE + steps * STEP_SHARE);
+    const { closing, opening, scrolled, steps } = this;
+    const length = 1 - opening - closing;
+    return length > 0 ? (Math.min(Math.max(scrolled - opening, 0), length) / length) * (HOLD_SHARE + steps * STEP_SHARE) : 0;
   }
 
-  protected get berth() {
+  protected get berth(): Berth {
     const { height, upright, width } = this;
     const radius = upright ? Math.min(height * UPRIGHT_RADIUS, width * UPRIGHT_RADIUS_NARROW) : Math.min(height * TOUR_RADIUS, width * TOUR_RADIUS_NARROW);
     return { radius, x: width / 2 - (upright ? 0 : radius * TOUR_OFFSET), y: height * (upright ? UPRIGHT_MIDDLE : TOUR_MIDDLE) };
   }
 
+  override resize(width: number, height: number, horizon: number, runway: number) {
+    this.dock = this.findDock?.();
+    this.closing = this.dock && runway > height ? (MISSION_SCREENS * height) / runway : 0;
+    super.resize(width, height, horizon, runway);
+  }
+
   override jumpTo(scrolled: number) {
     this.scrolled = scrolled;
+    this.departure.jumpTo(this.sailed);
     this.wheel.jumpTo(this.focus);
     super.jumpTo(scrolled);
     this.reveal = this.journey > this.arrived ? 1 : 0;
@@ -117,6 +169,7 @@ export class Orb extends Dawn {
 
   override advance(step: number) {
     this.wheel.follow(this.focus, step);
+    this.departure.follow(this.sailed, step);
     const pace = this.journey > this.arrived ? 1 : -HIDE_SPEED;
     this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
     this.spun = (this.spun + step * settings.spin) % SPIN_LOOP;
@@ -133,8 +186,12 @@ export class Orb extends Dawn {
     const y = pointer ? (pointer.y - middleY) / radius : 0;
     const near = pointer ? settings.shine / (1 + x * x + y * y) : 0;
     const share = 1 - Math.exp(-step * SHINE_RATE);
-    lure.x += (near * x - lure.x) * share;
-    lure.y += (near * y - lure.y) * share;
+    const aside = smoothstep(0, 1, this.voyage) * (1 - 0.5 * Math.min(near, 1));
+    const towardX = near * x + DOCKED_SHINE.x * aside;
+    const towardY = near * y + DOCKED_SHINE.y * aside;
+    const held = Math.min(SHINE_LIMIT / Math.max(Math.hypot(towardX, towardY), SHINE_LIMIT), 1);
+    lure.x += (towardX * held - lure.x) * share;
+    lure.y += (towardY * held - lure.y) * share;
     const stir = Math.hypot(lure.x - shine.x, lure.y - shine.y);
     shine.x += (lure.x - shine.x) * share;
     shine.y += (lure.y - shine.y) * share;
@@ -155,6 +212,18 @@ export class Orb extends Dawn {
     this.unit = scale * zoom ** GLOW_ZOOM;
     this.spread *= mix(1, WRAPPED_SPREAD, this.wrap);
     this.source = mix(this.sourceAt(lean), lean * WRAPPED_LEAN, this.wrap);
+    this.sail();
     this.hideSun();
+  }
+
+  protected sail() {
+    const { dock, radius } = this;
+    if (!dock || this.voyage <= 0) return;
+    const travelled = smoothstep(0, 1, this.voyage);
+    const y = mix(this.middleY, dock.y, travelled);
+    this.radius = mix(radius, dock.radius, travelled);
+    this.middle = mix(this.middle, dock.x, travelled);
+    this.apex = y - this.radius;
+    this.unit *= (this.radius / radius) ** GLOW_ZOOM;
   }
 }

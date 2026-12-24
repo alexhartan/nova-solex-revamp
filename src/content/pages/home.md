@@ -54,4 +54,7 @@ journey:
       text: Release, migrate and validate with confidence, from data load to go-live readiness.
     - title: Operate
       text: Trace root causes and ship fixes before the business feels the problem.
+mission:
+  eyebrow: One Intelligence Layer
+  statement: Nova understands your systems, connecting the people, processes, and code behind your business. Shared context, and gains that compound over time.
 ---

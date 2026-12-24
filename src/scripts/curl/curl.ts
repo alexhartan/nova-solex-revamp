@@ -100,6 +100,7 @@ export class Curl extends Orb {
     this.line = this.sky = this.wrap;
     this.spread = 2.6;
     this.source = this.lean * 1.2;
+    this.sail();
     this.hideSun();
   }
 

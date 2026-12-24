@@ -1,0 +1,44 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Sight from '../ui/Sight.astro';
+
+type Props = CollectionEntry<'pages'>['data']['mission'];
+
+const { eyebrow, statement } = Astro.props;
+const words = statement.split(' ').map((word) => [...word]);
+---
+
+<section
+  data-mission
+  aria-labelledby="mission"
+  class="docked staged:pointer-events-none staged:sticky staged:top-0 staged:-mt-stage staged:h-stage staged:overflow-hidden staged:p-0 group px-5 py-20 md:px-8"
+>
+  <div class="hidden staged:block">
+    <div data-dock class="absolute top-(--dock-y) left-(--dock-x) size-(--dock-radius)"></div>
+    <div data-line class="bg-paper/30 absolute top-0 right-5 left-(--dock-x) ml-sight h-px origin-left md:right-8"></div>
+    <Sight />
+  </div>
+  <div class="staged:absolute staged:top-(--dock-y) staged:left-(--eyebrow-x)">
+    <p class="text-eyebrow text-paper/60 staged:absolute staged:bottom-full staged:pb-1.5 staged:whitespace-nowrap staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 border-paper/30 staged:border-0 border-b pb-3 font-medium duration-500">
+      {eyebrow}
+    </p>
+  </div>
+  <h2
+    id="mission"
+    class="font-heading text-statement text-mint max-w-statement staged:absolute staged:top-(--statement-y) staged:right-5 staged:left-(--statement-x) staged:pt-0 staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 -ml-bearing pt-3 duration-500 md:staged:right-8"
+  >
+    <span class="sr-only">{statement}</span>
+    <span
+      aria-hidden="true"
+      class="staged:*:text-paper/20 staged:*:transition-colors staged:*:duration-300 staged:*:data-lit:text-mint staged:*:data-lit:animate-wave"
+    >
+      {words.map((word) => (
+        <Fragment>
+          {word.map((letter) => (
+            <span data-glyph>{letter}</span>
+          ))}{' '}
+        </Fragment>
+      ))}
+    </span>
+  </h2>
+</section>

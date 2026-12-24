@@ -1,6 +1,7 @@
 import { compile, createTexture, type Program } from '../scene/gl';
 import { vertexShader } from '../sunrise/shaders';
 import { settings } from './controls';
+import { smoothstep } from '../scene/math';
 import type { Orb } from './orb';
 import { blurShader, starShader, surfaceShader } from './shaders';
 import { createWeave } from './weave';
@@ -67,6 +68,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
   const skySpin = sky.uniform('uSpin');
   const relief = sky.uniform('uRelief');
   const lamp = sky.uniform('uLamp');
+  const dusk = sky.uniform('uDusk');
   star.use();
   gl.uniform1i(star.uniform('uWeave'), WEAVE_UNIT);
   const view = star.uniform('uView');
@@ -101,7 +103,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     gl.uniform2f(view, orb.width, orb.height);
     gl.uniform2f(resolution, width, height);
     gl.uniform3f(disc, orb.middle, orb.middleY, orb.radius);
-    gl.uniform1f(reach, 1 + (BLUR_REACH * settings.blur) / orb.radius);
+    gl.uniform1f(reach, 1 + (BLUR_REACH * settings.blur * orb.shrunk) / orb.radius);
     gl.uniform1f(fill, orb.fill);
     gl.uniform1f(spin, orb.spun);
     gl.uniform1f(energy, settings.energy);
@@ -109,7 +111,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     layer.fill();
     if (settings.blur > 0) {
       blur.use();
-      gl.uniform1f(spread, settings.blur * density);
+      gl.uniform1f(spread, settings.blur * orb.shrunk * density);
       gl.uniform1i(image, STAR_UNIT);
       gl.uniform2f(stride, 1 / width, 0);
       spare.fill();
@@ -123,6 +125,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     gl.uniform1f(skySpin, orb.spun);
     gl.uniform1f(relief, settings.relief);
     gl.uniform2f(lamp, orb.shine.x, orb.shine.y);
+    gl.uniform1f(dusk, smoothstep(0, 1, orb.voyage));
   };
 
   return { below };

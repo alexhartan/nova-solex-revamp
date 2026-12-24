@@ -20,6 +20,7 @@ const pages = defineCollection({
         logos: z.array(z.object({ name: z.string(), image: image(), width: z.number() })),
         more: z.string(),
       }),
+      mission: z.object({ eyebrow: z.string(), statement: z.string() }),
       journey: z.object({
         label: z.string(),
         steps: z.array(z.object({ title: z.string(), text: z.string() })),

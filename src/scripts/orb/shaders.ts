@@ -21,6 +21,7 @@ uniform highp sampler2D uStar;
 uniform sampler2D uSurface;
 uniform float uRelief;
 uniform vec2 uLamp;
+uniform float uDusk;
 
 const float TILE = 1.15;
 const float FINE = 2.3;
@@ -50,8 +51,19 @@ float corona(vec2 q, float altitude) {
   return mix(1.0, mix(0.4, 2.0, smoothstep(0.25, 0.75, flame)), smoothstep(0.0, 0.05, altitude) * exp(-altitude / 0.22));
 }
 
-vec3 inhabit(vec3 color, vec2 q) {
-  if (uFill <= 0.0) return color;
+// Diagonal bands of warm and green light that fill the dark behind the statement.
+vec3 dusk() {
+  const vec3 WARM = vec3(0.15, 0.079, 0.0);
+  const vec3 GREEN = vec3(0.032, 0.085, 0.045);
+  const vec2 ALONG = vec2(-0.2588, 0.9659);
+  vec2 p = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) - 0.5 * uResolution;
+  float at = dot(p, ALONG) / dot(uResolution, abs(ALONG)) + 0.5;
+  float fromDark = at < 0.545 ? (0.545 - at) / 0.197 : (at - 0.545) / 0.187;
+  float outward = at < 0.545 ? (0.348 - at) / 0.288 : (at - 0.732) / 0.288;
+  return mix(GREEN * min(fromDark, 1.0), WARM, clamp(outward, 0.0, 1.0));
+}
+
+vec3 embody(vec3 color, vec2 q) {
   float r = length(q);
   if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
   float soft = mix(1.0 - smoothstep(0.5, 1.0, r), 1.0, uArrival.y);
@@ -59,6 +71,12 @@ vec3 inhabit(vec3 color, vec2 q) {
   float bright = max(star.r, max(star.g, star.b));
   if (uRelief > 0.0) star *= max(1.0 + DEPTH * uRelief * smoothstep(0.1, 0.8, bright) * relief(q, r), 0.0);
   return 1.0 - (1.0 - color) * (1.0 - soft * star);
+}
+
+vec3 inhabit(vec3 color, vec2 q) {
+  if (uFill <= 0.0) return color;
+  vec3 body = embody(color, q);
+  return uDusk > 0.0 ? 1.0 - (1.0 - body) * (1.0 - uDusk * dusk()) : body;
 }`);
 
 export const starShader = `#version 300 es
