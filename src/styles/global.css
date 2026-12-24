@@ -33,7 +33,7 @@
   --text-step: clamp(2rem, min(4vw, 7lvh), 5rem);
   --text-step--line-height: 1;
   --text-statement: clamp(1.75rem, 3.264vw, 4.5rem);
-  --text-statement--line-height: 1.24;
+  --text-statement--line-height: 1.16;
   --text-statement--letter-spacing: -0.045em;
   --text-eyebrow: 0.875rem;
   --text-eyebrow--line-height: 1.3;

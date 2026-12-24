@@ -108,6 +108,7 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     if (!linked) read = Math.max(read - (RETURN_SPEED * step * glyphs.length) / READ_SECONDS, 0);
     else if (drawn > LINE_OVER) read = Math.min(read + (step * glyphs.length) / READ_SECONDS, glyphs.length);
     mission.toggleAttribute('data-linked', drawn > 0.3);
+    mission.toggleAttribute('data-read', linked && read >= glyphs.length);
   };
 
   const highlight = () => {

@@ -24,16 +24,18 @@ uniform float uGrain;
 uniform float uDusk;
 
 const float GRAIN_SIZE = 0.9;
-const float GRAIN_DEPTH = 0.175;
+const float GRAIN_DEPTH = 0.12;
 
-// A fine grain lies on the white of the shine and changes like the static of a television.
+// The middle of the shine is solid white. Only its outer half carries a fine grain that changes like the static of a television.
 vec3 speckle(vec3 star, vec2 q) {
   vec2 away = (q - uLamp.xy) / uLamp.z;
-  float spot = exp(-dot(away, away) / 0.16);
+  float reach = length(away);
+  float edge = smoothstep(0.17, 0.3, reach) * (1.0 - smoothstep(0.3, 0.55, reach));
   float white = min(star.r, min(star.g, star.b));
   vec2 cell = gl_FragCoord.xy / max(round(GRAIN_SIZE * uResolution.x / uView.x), 1.0);
   float noise = hash(floor(cell) + uStatic) + hash(floor(0.5 * cell) + uStatic.yx) - 1.0;
-  return clamp(star * (1.0 + GRAIN_DEPTH * uGrain * spot * white * noise), 0.0, 1.0);
+  star = mix(star, vec3(1.0), exp(-reach * reach / 0.045) * smoothstep(0.1, 0.4, white));
+  return clamp(star * (1.0 + GRAIN_DEPTH * uGrain * edge * noise), 0.0, 1.0);
 }
 
 float corona(vec2 q, float altitude) {
@@ -60,7 +62,7 @@ vec3 embody(vec3 color, vec2 q) {
   if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
   float soft = mix(1.0 - smoothstep(0.5, 1.0, r), 1.0, uArrival.y);
   vec3 star = textureLod(uStar, gl_FragCoord.xy / uResolution, 0.0).rgb;
-  if (uGrain > 0.0) star = speckle(star, q);
+  star = speckle(star, q);
   return 1.0 - (1.0 - color) * (1.0 - soft * star);
 }
 
