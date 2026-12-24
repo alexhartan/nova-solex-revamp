@@ -38,6 +38,7 @@ const DISSOLVE_START = 0.03;
 const DISSOLVE_END = 0.24;
 
 export class Dawn implements World {
+  readonly dusty: boolean = true;
   scrolled = 0;
   time = 0;
   scale = 1;
@@ -59,7 +60,6 @@ export class Dawn implements World {
   drifted = 0;
   climbed = 0;
   wrap = 0;
-  grain = 1;
   fill = 0;
   pointer: number | undefined;
 

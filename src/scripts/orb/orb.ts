@@ -11,7 +11,6 @@ const SHRINK_EASE = 1.3;
 const LIFT_EASE = 1.7;
 
 const GLOW_ZOOM = 0.55;
-const PARTICLE_ZOOM = 0.5;
 const WRAPPED_SPREAD = 2.6;
 const WRAPPED_LEAN = 1.2;
 const GLIDE_PACE = 2;
@@ -47,6 +46,7 @@ const FAN_ANGLE = 90;
 const FAN_SPREAD = 1.2;
 
 export class Orb extends Dawn {
+  override readonly dusty = false;
   steps = 1;
   spun = 0;
   private reveal = 0;
@@ -109,10 +109,6 @@ export class Orb extends Dawn {
     return 1 - Math.max(1 - this.toured / SETTLE_SHARE, 0) ** 2;
   }
 
-  override get spanned() {
-    return mix(super.spanned, Math.PI, this.wrap);
-  }
-
   override jumpTo(scrolled: number) {
     this.scrolled = scrolled;
     this.place.jumpTo(this.placed);
@@ -148,7 +144,6 @@ export class Orb extends Dawn {
 
     const zoom = this.radius / startRadius;
     this.unit = scale * zoom ** GLOW_ZOOM;
-    this.grain = zoom ** (-GLOW_ZOOM * PARTICLE_ZOOM);
     this.spread *= mix(1, WRAPPED_SPREAD, this.wrap);
     this.source = mix(this.sourceAt(lean), lean * WRAPPED_LEAN, this.wrap);
     this.hideSun();

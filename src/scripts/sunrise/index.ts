@@ -33,6 +33,38 @@ const rampPixels = () => {
   return pixels;
 };
 
+const createDust = async (gl: WebGL2RenderingContext, dawn: Dawn) => {
+  const program = await compile(gl, particleVertexShader, particleFragmentShader);
+  const climbed = program.uniform('uClimbed');
+  const spanned = program.uniform('uSpanned');
+  const size = program.uniform('uSize');
+  const presence = program.uniform('uPresence');
+  const pixels = program.uniform('uPixels');
+  const headline = program.uniform('uHeadline');
+  let crowd = 1;
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+
+  return {
+    program,
+    resize: () => {
+      crowd = Math.min(dawn.width / (DESIGN_WIDTH * dawn.scale), 1);
+      program.use();
+      gl.uniform1f(pixels, gl.drawingBufferWidth / dawn.width);
+    },
+    draw: (left: number, top: number, right: number, bottom: number) => {
+      program.use();
+      gl.uniform1f(climbed, dawn.climbed);
+      gl.uniform1f(spanned, dawn.spanned);
+      gl.uniform1f(size, settings.size);
+      gl.uniform1f(presence, dawn.sky);
+      gl.uniform4f(headline, left, top, right, bottom);
+      gl.enable(gl.BLEND);
+      gl.drawArrays(gl.POINTS, 0, Math.round(settings.particles * crowd));
+      gl.disable(gl.BLEND);
+    },
+  };
+};
+
 const createRenderer = async (
   gl: WebGL2RenderingContext,
   section: HTMLElement,
@@ -41,11 +73,10 @@ const createRenderer = async (
   drawText?: () => void,
   addLayer?: (gl: WebGL2RenderingContext, sky: Program) => Promise<() => void>,
 ): Promise<Renderer> => {
-  const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
+  const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), dawn.dusty ? createDust(gl, dawn) : undefined]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
   const drawLayer = await addLayer?.(gl, sky);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
 
   const place = ({ uniform }: Program) => ({
     view: uniform('uView'),
@@ -57,22 +88,12 @@ const createRenderer = async (
     wrap: uniform('uWrap'),
     middle: uniform('uMiddle'),
   });
-  const scenery = [
-    { program: sky, at: place(sky) },
-    { program: dust, at: place(dust) },
-  ];
+  const scenery = (dust ? [sky, dust.program] : [sky]).map((program) => ({ program, at: place(program) }));
   const resolution = sky.uniform('uResolution');
   const arrival = sky.uniform('uArrival');
   const sun = sky.uniform('uSun');
   const front = sky.uniform('uFront');
   const fill = sky.uniform('uFill');
-  const climbed = dust.uniform('uClimbed');
-  const spanned = dust.uniform('uSpanned');
-  const size = dust.uniform('uSize');
-  const presence = dust.uniform('uPresence');
-  const pixels = dust.uniform('uPixels');
-  const headline = dust.uniform('uHeadline');
-  let crowd = 1;
   const line = section.querySelector<HTMLElement>('[data-horizon]');
   const heading = section.querySelector('h1');
   let textHeight = 0;
@@ -86,13 +107,12 @@ const createRenderer = async (
       const box = heading?.getBoundingClientRect();
       if (box) headingBox = [box.left - left, box.top - top - rise, box.right - left, box.bottom - top - rise];
       dawn.resize(width, height, horizonTop, section.offsetHeight - height);
-      crowd = Math.min(width / (DESIGN_WIDTH * dawn.scale), 1);
       for (const { program, at } of scenery) {
         program.use();
         gl.uniform2f(at.view, width, height);
         gl.uniform2f(at.horizon, horizonTop, dawn.scale);
       }
-      gl.uniform1f(pixels, gl.drawingBufferWidth / width);
+      dust?.resize();
       sky.use();
       gl.uniform2f(resolution, gl.drawingBufferWidth, gl.drawingBufferHeight);
     },
@@ -115,15 +135,7 @@ const createRenderer = async (
       gl.uniform1f(front, dawn.front);
       gl.uniform1f(fill, dawn.fill);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      dust.use();
-      gl.uniform1f(climbed, dawn.climbed);
-      gl.uniform1f(spanned, dawn.spanned);
-      gl.uniform1f(size, settings.size * dawn.grain);
-      gl.uniform1f(presence, dawn.sky);
-      gl.uniform4f(headline, headingLeft, headingTop + rise, headingRight, headingBottom + rise);
-      gl.enable(gl.BLEND);
-      gl.drawArrays(gl.POINTS, 0, Math.round(settings.particles * crowd));
-      gl.disable(gl.BLEND);
+      dust?.draw(headingLeft, headingTop + rise, headingRight, headingBottom + rise);
       section.style.setProperty('--rise', `${rise.toFixed(1)}px`);
       section.style.setProperty('--rise-note', `${(rise * NOTE_RISE).toFixed(1)}px`);
       section.style.setProperty('--clear', `${clearing(headingTop, headingTop + rise)}`);

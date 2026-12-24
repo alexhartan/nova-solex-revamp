@@ -12,6 +12,6 @@ const star: ControlGroup<'blur' | 'spin' | 'energy'>[] = [
   },
 ];
 
-export const controls = [...shared, ...star];
+export const controls = [...shared.filter(({ legend }) => legend !== 'Particles'), ...star];
 
 export const settings = Object.assign(sharedSettings, defaults(star));
