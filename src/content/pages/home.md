@@ -3,7 +3,7 @@ title: Nova | The Agentic Platform for Enterprise Systems
 description: One intelligence layer for the people who build the system and the people who run the business on it.
 scenes:
   - label: Waves/Orb
-    href: /waves-orb
+    href: /
   - label: Sunrise/Orb
     href: /sunrise-orb
 hero:
