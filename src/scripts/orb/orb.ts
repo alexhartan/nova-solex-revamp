@@ -28,6 +28,7 @@ const TOUR_REACH = 1.2;
 const STEP_ANGLE = 22.5;
 const STEP_ANGLE_LIMIT = 34;
 const ROOMY_RADIUS = 180;
+const RULER_ANGLE = 15;
 
 const UPRIGHT_RADIUS = 0.2;
 const UPRIGHT_RADIUS_NARROW = 0.33;
@@ -47,8 +48,8 @@ const LEAVE_ANGLE = 50;
 const LEAVE_END = 0.35;
 
 // Scroll after the steps, in screens: the orb travels to its dock and rests there.
-const MISSION_SCREENS = 0.9;
-const VOYAGE_SCREENS = 0.6;
+const MISSION_SCREENS = 0.6;
+const VOYAGE_SCREENS = 0.4;
 const VOYAGE_PACE = 3.5;
 const DOCKING = 0.8;
 // The shine makes room for the letter in the middle of the orb.
@@ -133,9 +134,17 @@ export class Orb extends Dawn {
   }
 
   angleOf(index: number) {
-    const left = 1 - this.reveal;
-    const spacing = this.stepAngle * (1 + FAN_SPREAD * left ** 2);
-    return (index - this.step) * spacing + Math.sign(this.stepAngle) * (FAN_ANGLE * left ** 3 - LEAVE_ANGLE * this.leaving);
+    const spacing = this.stepAngle * (1 + FAN_SPREAD * (1 - this.reveal) ** 2);
+    return (index - this.step) * spacing + Math.sign(this.stepAngle) * this.swing;
+  }
+
+  // The ruler turns against the steps with the same motion.
+  get rulerAngle() {
+    return Math.sign(this.stepAngle) * RULER_ANGLE * (this.step - this.swing / STEP_ANGLE);
+  }
+
+  private get swing() {
+    return FAN_ANGLE * (1 - this.reveal) ** 3 - LEAVE_ANGLE * this.leaving;
   }
 
   private get upright() {

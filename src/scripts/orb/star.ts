@@ -12,6 +12,7 @@ const SPARE_UNIT = 3;
 const BLUR_REACH = 3;
 const BLUR_SAMPLES = 5;
 const STATIC_PACE = 24;
+const GRAIN_START = 0.7;
 
 const createLayer = (gl: WebGL2RenderingContext, unit: number) => {
   const texture = createTexture(gl, unit, gl.LINEAR);
@@ -101,7 +102,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     sky.use();
     gl.uniform1f(skySpin, orb.spun);
     const picture = Math.floor(orb.time * STATIC_PACE);
-    gl.uniform1f(grain, settings.grain);
+    gl.uniform1f(grain, settings.grain * smoothstep(GRAIN_START, 1, orb.fill));
     gl.uniform2f(flicker, (picture * 37) % 1013, (picture * 71) % 997);
     gl.uniform3f(lamp, orb.shine.x, orb.shine.y, orb.shine.size);
     gl.uniform1f(dusk, smoothstep(0, 1, orb.voyage));

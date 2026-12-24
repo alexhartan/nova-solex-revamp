@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Ruler from '../../assets/ruler.svg';
 
 type Props = CollectionEntry<'pages'>['data']['journey'];
 
@@ -10,6 +11,11 @@ const { label, steps } = Astro.props;
   aria-label={label}
   class="staged:pointer-events-none staged:sticky staged:top-0 staged:-mt-stage staged:h-stage staged:overflow-hidden staged:p-0 px-5 py-20 md:px-8"
 >
+  <div aria-hidden="true" class="staged:block absolute top-0 left-0 hidden translate-x-(--orb-x) translate-y-(--orb-y) opacity-(--shown,0)">
+    <div class="absolute -translate-1/2 scale-(--ruler-scale) mask-y-from-50% mask-y-to-100% opacity-25">
+      <Ruler class="rotate-(--ruler-turn)" />
+    </div>
+  </div>
   <ol class="staged:absolute staged:top-0 staged:left-0 staged:block staged:translate-x-(--orb-x) staged:translate-y-(--orb-y) staged:opacity-(--shown,0) grid gap-12">
     {steps.map(({ title, text }) => (
       <li

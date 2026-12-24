@@ -127,6 +127,7 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     link(step, spell());
     aim(radius / berth.radius);
     line.style.transform = `translate(${(middle - berth.x).toFixed(2)}px, ${middleY.toFixed(2)}px) scaleX(${smoothstep(0, 1, drawn).toFixed(4)})`;
+    line.style.opacity = drawn ? '1' : '0';
     highlight();
   };
 };

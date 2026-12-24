@@ -24,16 +24,16 @@ uniform float uGrain;
 uniform float uDusk;
 
 const float GRAIN_SIZE = 0.9;
+const float GRAIN_DEPTH = 0.35;
 
-// The white of the shine breaks up into grains that change like the static of a television.
+// A fine grain lies on the white of the shine and changes like the static of a television.
 vec3 speckle(vec3 star, vec2 q) {
   vec2 away = (q - uLamp.xy) / uLamp.z;
   float spot = exp(-dot(away, away) / 0.16);
   float white = min(star.r, min(star.g, star.b));
   vec2 cell = gl_FragCoord.xy / max(round(GRAIN_SIZE * uResolution.x / uView.x), 1.0);
-  float noise = 0.5 * (hash(floor(cell) + uStatic) + hash(floor(0.5 * cell) + uStatic.yx));
-  float grain = smoothstep(noise - 0.15, noise + 0.15, white);
-  return clamp(star + 0.75 * uGrain * spot * (grain - white), 0.0, 1.0);
+  float noise = hash(floor(cell) + uStatic) + hash(floor(0.5 * cell) + uStatic.yx) - 1.0;
+  return clamp(star * (1.0 + GRAIN_DEPTH * uGrain * spot * white * noise), 0.0, 1.0);
 }
 
 float corona(vec2 q, float altitude) {
