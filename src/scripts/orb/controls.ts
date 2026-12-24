@@ -5,9 +5,9 @@ const star: ControlGroup<'blur' | 'spin' | 'energy'>[] = [
   {
     legend: 'Orb',
     controls: [
-      { name: 'blur', label: 'Blur', min: 0, max: 40, step: 1, value: 15, unit: 'px' },
-      { name: 'spin', label: 'Spin speed', min: 0, max: 1.5, step: 0.1, value: 1, unit: 'x' },
-      { name: 'energy', label: 'Energy', min: 0, max: 2, step: 0.1, value: 1, unit: 'x' },
+      { name: 'blur', label: 'Blur', min: 0, max: 40, step: 1, value: 40, unit: 'px' },
+      { name: 'spin', label: 'Spin speed', min: 0, max: 1.5, step: 0.1, value: 0.4, unit: 'x' },
+      { name: 'energy', label: 'Energy', min: 0, max: 2, step: 0.1, value: 1.6, unit: 'x' },
     ],
   },
 ];

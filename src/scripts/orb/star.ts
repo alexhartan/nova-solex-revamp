@@ -55,7 +55,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
   let width = 0;
   let height = 0;
 
-  return () => {
+  const below = () => {
     if (orb.fill <= 0) return;
     const sharpness = gl.drawingBufferWidth / orb.width;
     const density = Math.min(BLUR_SAMPLES / settings.blur, sharpness);
@@ -93,4 +93,6 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     sky.use();
     gl.uniform1f(skySpin, orb.spun);
   };
+
+  return { below };
 };

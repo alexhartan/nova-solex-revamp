@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Picture } from 'astro:assets';
+import artwork from '../../assets/hero-waves.png';
+import Backdrop from '../ui/Backdrop.astro';
+import Button from '../ui/Button.astro';
+
+type Props = CollectionEntry<'pages'>['data']['hero'];
+
+const { heading, lede, cta } = Astro.props;
+---
+
+<div data-scene class="staged:h-tour relative isolate">
+  <div class="staged:sticky staged:h-stage absolute inset-x-0 top-0 h-svh overflow-hidden">
+    <Backdrop scene="waves-orb">
+      <Picture
+        src={artwork}
+        alt=""
+        formats={['avif', 'webp']}
+        widths={[640, 960, 1440, 1920, 2400]}
+        sizes="100vw"
+        quality={80}
+        class="absolute inset-0 size-full object-fill"
+      />
+      <div class="from-ink/65 absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-75% to-transparent md:hidden"></div>
+    </Backdrop>
+  </div>
+  <section class="staged:-mt-stage relative flex min-h-svh flex-col items-start justify-end px-5 pt-24 pb-8 md:px-8">
+    <div class="in-data-dissolved:pointer-events-none opacity-(--dissolve)">
+      <div data-calm class="motion-safe:animate-arrive flex flex-col items-start gap-8">
+        <div class="flex flex-col gap-6">
+          <h1 class="font-heading text-display max-w-headline">{heading}</h1>
+          <p class="text-body max-w-lede">{lede}</p>
+        </div>
+        <Button href={cta.href}>{cta.label}</Button>
+      </div>
+    </div>
+  </section>
+  <slot />
+</div>

@@ -1,0 +1,26 @@
+---
+import { getEntry } from 'astro:content';
+import Logo from '../assets/nova.svg';
+import Header from '../components/sections/Header.astro';
+import OrbitSteps from '../components/sections/OrbitSteps.astro';
+import WavesOrbHero from '../components/sections/WavesOrbHero.astro';
+import ControlPanel from '../components/ui/ControlPanel.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { controls } from '../scripts/curl/controls';
+
+const page = await getEntry('pages', 'home');
+if (!page) throw new Error('Missing content entry: pages/home');
+const { title, description, scenes, hero, journey } = page.data;
+---
+
+<BaseLayout title={title} description={description} canonical="/">
+  <Header scenes={scenes}>
+    <Logo aria-hidden="true" class="md:h-auto md:w-35" />
+    <ControlPanel slot="controls" scene="waves-orb" groups={controls} />
+  </Header>
+  <main id="content">
+    <WavesOrbHero {...hero}>
+      <OrbitSteps {...journey} />
+    </WavesOrbHero>
+  </main>
+</BaseLayout>

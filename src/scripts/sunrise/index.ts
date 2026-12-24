@@ -33,6 +33,11 @@ const rampPixels = () => {
   return pixels;
 };
 
+export interface Layer {
+  below: () => void;
+  above?: () => void;
+}
+
 const createDust = async (gl: WebGL2RenderingContext, dawn: Dawn) => {
   const program = await compile(gl, particleVertexShader, particleFragmentShader);
   const climbed = program.uniform('uClimbed');
@@ -71,12 +76,12 @@ const createRenderer = async (
   dawn: Dawn,
   fragmentShader: string,
   drawText?: () => void,
-  addLayer?: (gl: WebGL2RenderingContext, sky: Program) => Promise<() => void>,
+  addLayer?: (gl: WebGL2RenderingContext, sky: Program) => Promise<Layer>,
 ): Promise<Renderer> => {
   const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), dawn.dusty ? createDust(gl, dawn) : undefined]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
-  const drawLayer = await addLayer?.(gl, sky);
+  const layer = await addLayer?.(gl, sky);
 
   const place = ({ uniform }: Program) => ({
     view: uniform('uView'),
@@ -118,7 +123,7 @@ const createRenderer = async (
     },
     draw: () => {
       rise = -dawn.textRise * textHeight;
-      drawLayer?.();
+      layer?.below();
       const [headingLeft, headingTop, headingRight, headingBottom] = headingBox;
       for (const { program, at } of scenery) {
         program.use();
@@ -135,6 +140,7 @@ const createRenderer = async (
       gl.uniform1f(front, dawn.front);
       gl.uniform1f(fill, dawn.fill);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      layer?.above?.();
       dust?.draw(headingLeft, headingTop + rise, headingRight, headingBottom + rise);
       section.style.setProperty('--rise', `${rise.toFixed(1)}px`);
       section.style.setProperty('--rise-note', `${(rise * NOTE_RISE).toFixed(1)}px`);
@@ -161,7 +167,7 @@ export const mountDawn =
     createDawn: () => World,
     fragmentShader: string,
     bindText?: (section: HTMLElement, dawn: World) => () => void,
-    createLayer?: (gl: WebGL2RenderingContext, sky: Program, dawn: World) => Promise<() => void>,
+    createLayer?: (gl: WebGL2RenderingContext, sky: Program, dawn: World) => Promise<Layer>,
   ): Mount =>
   async (canvas, section) => {
     const dawn = createDawn();

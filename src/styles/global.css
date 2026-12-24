@@ -36,7 +36,7 @@
 
   --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
-  --spacing-tour: 414lvh;
+  --spacing-tour: 386lvh;
   --spacing-bearing: 0.068em;
   --spacing-bearing-round: 0.02em;
   --spacing-horizon: 55svh;
@@ -49,7 +49,7 @@
   --container-note: 28.5em;
   --container-step: 22rem;
   --container-panel: 18rem;
-  --spacing-panel-body: calc(100svh - 7.5rem);
+  --spacing-panel-body: calc(100svh - 9rem);
 
   --radius-control: 0.25rem;
 

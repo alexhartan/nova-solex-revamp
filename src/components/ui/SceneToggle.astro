@@ -10,7 +10,7 @@ const { scenes } = Astro.props;
 ---
 
 <nav aria-label="Hero background">
-  <ul class="bg-ink/65 border-paper/20 rounded-control ease-out-soft in-data-daylight:bg-paper/65 in-data-daylight:border-ink/20 flex border p-0.5 transition-colors duration-200">
+  <ul class="bg-ink/65 border-paper/20 rounded-control ease-out-soft in-data-daylight:bg-paper/65 in-data-daylight:border-ink/20 flex border p-0.5 transition-colors duration-200 max-sm:grid max-sm:grid-cols-2">
     {scenes.map(({ label, href }) => (
       <li>
         <a

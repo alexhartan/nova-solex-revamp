@@ -1,6 +1,6 @@
 ---
 interface Props {
-  scene: 'waves' | 'sunrise' | 'orb';
+  scene: 'waves' | 'waves-orb' | 'sunrise' | 'orb';
 }
 
 const { scene } = Astro.props;
@@ -20,8 +20,9 @@ const { scene } = Astro.props;
   import { bindPanel } from '../../scripts/scene/panel';
   import type { Mount } from '../../scripts/scene/stage';
 
-  const scenes: Record<string, () => Promise<{ mount: Mount; settings: Record<string, number> }>> = {
+  const scenes: Record<string, () => Promise<{ mount: Mount; settings: Record<string, number> | Record<string, number>[] }>> = {
     waves: () => import('../../scripts/waves'),
+    'waves-orb': () => import('../../scripts/curl'),
     sunrise: () => import('../../scripts/sunrise'),
     orb: () => import('../../scripts/orb'),
   };
@@ -35,7 +36,7 @@ const { scene } = Astro.props;
     if (!canvas || !section || !load) return;
     try {
       const { mount, settings } = await load();
-      if (panel) bindPanel(panel, settings);
+      if (panel) bindPanel(panel, [settings].flat());
       await mount(canvas, section);
       if (panel) panel.hidden = false;
     } catch (error) {

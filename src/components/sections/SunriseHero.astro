@@ -26,7 +26,7 @@ const { heading, lede, cta, scene = 'sunrise' } = Astro.props;
     <div class="pt-below-header relative min-h-svh px-5 text-center">
       <div data-horizon class="h-horizon absolute inset-x-0 top-0"></div>
       <div class="motion-safe:not-noscript:animate-reveal-headline min-h-horizon pt-headroom flex translate-y-(--rise) flex-col items-center justify-center">
-        <h1 class="font-heading text-title max-w-title max-sm:opacity-(--clear)">{heading}</h1>
+        <h1 class="font-heading text-title max-w-title opacity-(--clear)">{heading}</h1>
       </div>
       <div class="in-data-dissolved:pointer-events-none translate-y-(--rise-note) pt-14 short:pt-2 pb-8 opacity-(--dissolve) lg:pt-10">
         <div class="motion-safe:not-noscript:animate-reveal-details flex flex-col items-center gap-8 short:gap-3">

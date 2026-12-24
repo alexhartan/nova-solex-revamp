@@ -4,10 +4,12 @@ description: One intelligence layer for the people who build the system and the 
 scenes:
   - label: Waves
     href: /
+  - label: Waves/Orb
+    href: /waves-orb
   - label: Sunrise
     href: /sunrise
-  - label: Orb
-    href: /orb
+  - label: Sunrise/Orb
+    href: /sunrise-orb
 hero:
   heading: The Agentic Platform for Enterprise Systems
   lede: One intelligence layer for the people who build the system and the people who run the business on it.

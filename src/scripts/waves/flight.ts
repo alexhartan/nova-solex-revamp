@@ -8,7 +8,7 @@ import { Tilt } from './tilt';
 export const NODES = 160;
 export const MAX_RIDGES = 26;
 
-const FLIGHT_SECONDS = 36;
+export const FLIGHT_SECONDS = 36;
 const USUAL_SPACING = 3;
 const SETTLE = 2.6;
 const FLIGHT_SPEED = 1.35;
@@ -74,7 +74,7 @@ const NODE_STEP = (X_END - X_START) / (NODES - 1);
 const MAX_WASH = 0.45;
 const CHARACTERS = [11, 7, 9, 5, 4, 3, 1, 6, 9, 4, 3, 11, 7, 5, 10];
 
-interface Ridge {
+export interface Ridge {
   index: number;
   age: number;
   look: number;
@@ -91,7 +91,7 @@ interface Light {
 
 const between = (min: number, max: number) => mix(min, max, Math.random());
 
-const noise = (a: number, b: number) => {
+export const noise = (a: number, b: number) => {
   const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return value - Math.floor(value);
 };
@@ -131,10 +131,10 @@ export class Flight implements World {
   readonly profiles = new Float32Array(MAX_RIDGES * KNOTS * 4);
   readonly scales = new Float32Array(MAX_RIDGES).fill(1);
   readonly tilt = new Tilt();
+  ridges: Ridge[] = [];
   scrolled = 0;
   time = 0;
 
-  private ridges: Ridge[] = [];
   private waves: Light[] = [];
   private pulses: Light[] = [];
   private untilWave = FIRST_WAVE;

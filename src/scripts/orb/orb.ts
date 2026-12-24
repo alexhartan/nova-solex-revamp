@@ -3,12 +3,8 @@ import { Momentum } from '../scene/momentum';
 import { Dawn } from '../sunrise/dawn';
 import { settings } from './controls';
 
-// Final size and place, and both curves, are measured from the reference video.
-const FINAL_RADIUS = 0.234;
-const FINAL_RADIUS_NARROW = 0.36;
-const FINAL_APEX = 0.336;
-const SHRINK_EASE = 1.3;
-const LIFT_EASE = 1.7;
+const ZOOM_EASE = 1.35;
+const ZOOM_REST = 1.5;
 
 const GLOW_ZOOM = 0.55;
 const WRAPPED_SPREAD = 2.6;
@@ -35,11 +31,10 @@ const UPRIGHT_MIDDLE = 0.4;
 const UPRIGHT_REACH = 1.42;
 const UPRIGHT_STEP_ANGLE = -50;
 
-const SETTLE_SHARE = 0.9;
+const HOLD_SHARE = 0.25;
 const STEP_SHARE = 0.8;
-const PLACE_PACE = 5;
 const SNAP = 12;
-const ARRIVED = 0.55;
+const ARRIVED = 0.86;
 const REVEAL_SECONDS = 1.8;
 const HIDE_SPEED = 3;
 const FAN_ANGLE = 90;
@@ -50,7 +45,6 @@ export class Orb extends Dawn {
   steps = 1;
   spun = 0;
   private reveal = 0;
-  private place = new Momentum(PLACE_PACE);
   private wheel = new Momentum(1, SNAP);
 
   constructor() {
@@ -58,15 +52,11 @@ export class Orb extends Dawn {
   }
 
   get focus() {
-    return Math.min(Math.max(Math.floor((this.toured - SETTLE_SHARE) / STEP_SHARE), 0), this.steps - 1);
+    return Math.min(Math.max(Math.floor((this.toured - HOLD_SHARE) / STEP_SHARE), 0), this.steps - 1);
   }
 
   get step() {
     return this.wheel.hand;
-  }
-
-  get settled() {
-    return smoothstep(0, 1, this.place.journey);
   }
 
   get shown() {
@@ -102,25 +92,25 @@ export class Orb extends Dawn {
   private get toured() {
     const { opening, scrolled, steps } = this;
     if (opening >= 1) return 0;
-    return (Math.max(scrolled - opening, 0) / (1 - opening)) * (SETTLE_SHARE + steps * STEP_SHARE);
+    return (Math.max(scrolled - opening, 0) / (1 - opening)) * (HOLD_SHARE + steps * STEP_SHARE);
   }
 
-  private get placed() {
-    return 1 - Math.max(1 - this.toured / SETTLE_SHARE, 0) ** 2;
+  protected get berth() {
+    const { height, upright, width } = this;
+    const radius = upright ? Math.min(height * UPRIGHT_RADIUS, width * UPRIGHT_RADIUS_NARROW) : Math.min(height * TOUR_RADIUS, width * TOUR_RADIUS_NARROW);
+    return { radius, x: width / 2 - (upright ? 0 : radius * TOUR_OFFSET), y: height * (upright ? UPRIGHT_MIDDLE : TOUR_MIDDLE) };
   }
 
   override jumpTo(scrolled: number) {
     this.scrolled = scrolled;
-    this.place.jumpTo(this.placed);
     this.wheel.jumpTo(this.focus);
-    this.reveal = this.settled > ARRIVED ? 1 : 0;
     super.jumpTo(scrolled);
+    this.reveal = this.journey > ARRIVED ? 1 : 0;
   }
 
   override advance(step: number) {
-    this.place.follow(this.placed, step);
     this.wheel.follow(this.focus, step);
-    const pace = this.settled > ARRIVED ? 1 : -HIDE_SPEED;
+    const pace = this.journey > ARRIVED ? 1 : -HIDE_SPEED;
     this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
     this.spun = (this.spun + step * settings.spin) % SPIN_LOOP;
     this.fill += (smoothstep(FILL_START, 1, this.journey) - this.fill) * (1 - Math.exp(-step * FILL_RATE));
@@ -128,21 +118,16 @@ export class Orb extends Dawn {
   }
 
   protected override pose() {
-    const { height, journey, lean, scale, settled, upright, width } = this;
+    const { berth, journey, lean, scale, width } = this;
     const startRadius = this.restingRadius;
-    const startApex = this.restingApex;
-    const shrunk = journey ** SHRINK_EASE;
+    const startY = this.restingApex + startRadius;
+    const smallest = berth.radius / startRadius;
+    const zoom = smallest ** (1 - (1 - journey ** ZOOM_EASE) ** ZOOM_REST);
+    const travelled = (1 - zoom) / (1 - smallest);
     this.wrap = smoothstep(0, 1, journey);
-    this.radius = mix(startRadius, Math.min(height * FINAL_RADIUS, width * FINAL_RADIUS_NARROW), shrunk);
-    this.apex = mix(startApex, height * FINAL_APEX, 1 - (1 - journey) ** LIFT_EASE);
-
-    const tourRadius = upright ? Math.min(height * UPRIGHT_RADIUS, width * UPRIGHT_RADIUS_NARROW) : Math.min(height * TOUR_RADIUS, width * TOUR_RADIUS_NARROW);
-    const middleY = mix(this.middleY, height * (upright ? UPRIGHT_MIDDLE : TOUR_MIDDLE), settled);
-    this.radius = mix(this.radius, tourRadius, settled);
-    this.apex = middleY - this.radius;
-    this.middle = width / 2 - (upright ? 0 : tourRadius * TOUR_OFFSET * settled);
-
-    const zoom = this.radius / startRadius;
+    this.radius = startRadius * zoom;
+    this.middle = mix(width / 2, berth.x, travelled);
+    this.apex = mix(startY, berth.y, travelled) - this.radius;
     this.unit = scale * zoom ** GLOW_ZOOM;
     this.spread *= mix(1, WRAPPED_SPREAD, this.wrap);
     this.source = mix(this.sourceAt(lean), lean * WRAPPED_LEAN, this.wrap);

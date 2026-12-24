@@ -22,7 +22,7 @@ const remember = (storage: () => Storage, key: string, value: object) => {
   }
 };
 
-export const bindPanel = (panel: HTMLDetailsElement, settings: Record<string, number>) => {
+export const bindPanel = (panel: HTMLDetailsElement, targets: Record<string, number>[]) => {
   const form = panel.querySelector('form');
   if (!form) return;
   const key = `controls:${panel.dataset.controls}`;
@@ -32,16 +32,19 @@ export const bindPanel = (panel: HTMLDetailsElement, settings: Record<string, nu
   const save = form.querySelector<HTMLButtonElement>('[data-save]');
   let notice = 0;
 
+  const values: Record<string, number> = {};
+
   const apply = () => {
     for (const slider of sliders) {
       const value = slider.valueAsNumber;
       const shown = display(value, slider.dataset.unit);
-      settings[slider.name] = value;
+      values[slider.name] = value;
       slider.style.setProperty('--fill', `${((value - +slider.min) / (+slider.max - +slider.min)) * 100}%`);
       slider.setAttribute('aria-valuetext', shown);
       const readout = slider.parentElement?.querySelector('[data-readout]');
       if (readout) readout.textContent = shown;
     }
+    for (const target of targets) Object.assign(target, values);
   };
 
   for (const slider of sliders) if (typeof preferred[slider.name] === 'number') slider.defaultValue = `${preferred[slider.name]}`;
@@ -50,7 +53,7 @@ export const bindPanel = (panel: HTMLDetailsElement, settings: Record<string, nu
 
   form.addEventListener('input', () => {
     apply();
-    remember(visit, key, settings);
+    remember(visit, key, values);
   });
   form.addEventListener('reset', () => {
     for (const slider of sliders) slider.value = slider.defaultValue;
@@ -58,7 +61,7 @@ export const bindPanel = (panel: HTMLDetailsElement, settings: Record<string, nu
     remember(visit, key, {});
   });
   save?.addEventListener('click', () => {
-    if (!remember(device, key, settings)) return;
+    if (!remember(device, key, values)) return;
     for (const slider of sliders) slider.defaultValue = slider.value;
     save.dataset.saved = '';
     clearTimeout(notice);
