@@ -4,12 +4,12 @@ import { Image } from 'astro:assets';
 
 type Props = CollectionEntry<'pages'>['data']['customers'];
 
-const { label, logos } = Astro.props;
+const { label, logos, more } = Astro.props;
 ---
 
-<div data-customers class="border-paper/40 flex flex-col gap-3 border-t lg:gap-4 py-5 opacity-75 xl:flex-row xl:items-center xl:justify-between">
-  <p class="text-caption xl:max-w-caption font-medium">{label}</p>
-  <ul class="grid grid-cols-3 items-center justify-items-center gap-x-6 gap-y-3 lg:flex lg:justify-between xl:contents">
+<div data-customers class="border-paper/30 flex flex-col gap-3 border-t py-5 lg:gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
+  <p class="text-caption text-paper/75 xl:max-w-caption font-medium">{label}</p>
+  <ul class="grid grid-cols-3 items-center justify-items-center gap-x-6 gap-y-3 lg:flex lg:justify-between xl:max-w-customers xl:grow">
     {logos.map(({ name, image, width }) => (
       <li>
         <Image
@@ -19,9 +19,10 @@ const { label, logos } = Astro.props;
           height={Math.round((width * image.height) / image.width)}
           {...(image.format !== 'svg' && { densities: [1, 2, 3] })}
           loading="eager"
-          class="h-auto max-w-full"
+          class="h-auto max-w-full opacity-80"
         />
       </li>
     ))}
+    <li class="text-caption text-paper/80 font-bold max-lg:hidden">{more}</li>
   </ul>
 </div>

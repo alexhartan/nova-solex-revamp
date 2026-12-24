@@ -40,6 +40,7 @@ customers:
     - name: Fresenius
       image: ../../assets/logos/fresenius.svg
       width: 150
+  more: '& More'
 journey:
   label: From discovery to operation
   steps:
