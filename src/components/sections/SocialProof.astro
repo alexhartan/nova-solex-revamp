@@ -1,0 +1,27 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+
+type Props = CollectionEntry<'pages'>['data']['customers'];
+
+const { label, logos } = Astro.props;
+---
+
+<div data-customers class="border-paper/40 flex flex-col gap-3 border-t lg:gap-4 py-5 opacity-75 xl:flex-row xl:items-center xl:justify-between">
+  <p class="text-caption xl:max-w-caption font-medium">{label}</p>
+  <ul class="grid grid-cols-3 items-center justify-items-center gap-x-6 gap-y-3 lg:flex lg:justify-between xl:contents">
+    {logos.map(({ name, image, width }) => (
+      <li>
+        <Image
+          src={image}
+          alt={name}
+          width={width}
+          height={Math.round((width * image.height) / image.width)}
+          {...(image.format !== 'svg' && { densities: [1, 2, 3] })}
+          loading="eager"
+          class="h-auto max-w-full"
+        />
+      </li>
+    ))}
+  </ul>
+</div>

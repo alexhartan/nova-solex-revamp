@@ -1,3 +1,4 @@
+import { findCalm } from '../scene/calm';
 import { clearing } from '../scene/clearing';
 import { compile, createTexture } from '../scene/gl';
 import { mountStage, type Mount, type Renderer } from '../scene/stage';
@@ -32,8 +33,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
   const glow = uniform('uGlow');
   const brightness = uniform('uBrightness');
   const gamma = uniform('uGamma');
-  const calmAreas = [...document.querySelectorAll('[data-calm]'), ...document.querySelectorAll('header svg')].slice(0, 2);
-  const calmBoxes = new Float32Array(8).fill(-9999);
+  const measureCalm = findCalm(DESIGN_WIDTH, DESIGN_HEIGHT);
   const blocks = [...section.querySelectorAll<HTMLElement>('[data-clears]')];
   let restingTops: number[] = [];
   let view = { width: DESIGN_WIDTH, height: DESIGN_HEIGHT };
@@ -46,14 +46,7 @@ const createRenderer = async (gl: WebGL2RenderingContext, canvas: HTMLCanvasElem
   };
 
   const followText = () => {
-    const bounds = canvas.getBoundingClientRect();
-    const scaleX = DESIGN_WIDTH / bounds.width;
-    const scaleY = DESIGN_HEIGHT / bounds.height;
-    calmAreas.forEach((area, i) => {
-      const { left, top, right, bottom } = area.getBoundingClientRect();
-      calmBoxes.set([(left - bounds.left) * scaleX, (top - bounds.top) * scaleY, (right - bounds.left) * scaleX, (bottom - bounds.top) * scaleY], i * 4);
-    });
-    gl.uniform4fv(calm, calmBoxes);
+    gl.uniform4fv(calm, measureCalm(canvas.getBoundingClientRect()));
     const tops = blocks.map((block) => block.getBoundingClientRect().top);
     blocks.forEach((block, i) => block.style.setProperty('--clear', `${clearing(restingTops[i] ?? 0, tops[i] ?? 0)}`));
   };

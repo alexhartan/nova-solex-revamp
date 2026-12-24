@@ -1,3 +1,4 @@
+import { calmShader } from '../scene/calm';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, HUE_TILT, KNOTS, RAMP, RAMP_START, RAMP_STEP, X_END, X_START } from './data';
 import { MAX_RIDGES, NODES } from './flight';
 
@@ -22,12 +23,11 @@ uniform mat2 uTurn;
 uniform float uTime;
 uniform int uCount;
 uniform float uScales[${MAX_RIDGES}];
-uniform vec4 uCalm[2];
 uniform float uFade;
 uniform float uGlow;
 uniform float uBrightness;
 uniform float uGamma;
-
+${calmShader}
 out vec4 outColor;
 
 const float MAX_RIDGES = ${float(MAX_RIDGES)};
@@ -65,9 +65,7 @@ void main() {
   vec4 hermite = vec4(2.0 * t3 - 3.0 * t2 + 1.0, (t3 - 2.0 * t2 + t) * NODE_STEP, 3.0 * t2 - 2.0 * t3, (t3 - t2) * NODE_STEP);
   vec4 slopeWeights = vec4(6.0 * t2 - 6.0 * t, (3.0 * t2 - 4.0 * t + 1.0) * NODE_STEP, 6.0 * t - 6.0 * t2, (3.0 * t2 - 2.0 * t) * NODE_STEP) / NODE_STEP;
 
-  vec2 toText = max(uCalm[0].xy - onScreen, onScreen - uCalm[0].zw);
-  vec2 toLogo = max(uCalm[1].xy - onScreen, onScreen - uCalm[1].zw);
-  float calm = max(1.0 - smoothstep(0.0, 90.0, max(toText.x, toText.y)), 0.8 - 0.8 * smoothstep(0.0, 60.0, max(toLogo.x, toLogo.y)));
+  float calm = calmAt(onScreen, 1.0);
   float liveliness = 1.0 - 0.75 * calm;
 
   float energy = 0.0;

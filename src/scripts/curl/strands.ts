@@ -1,3 +1,4 @@
+import { findCalm } from '../scene/calm';
 import { compile, createTexture } from '../scene/gl';
 import { smoothstep } from '../scene/math';
 import { vertexShader } from '../sunrise/shaders';
@@ -58,8 +59,8 @@ export const createStrands = async (gl: WebGL2RenderingContext, curl: Curl) => {
   const drift = light.uniform('uDrift');
   const brightness = light.uniform('uBrightness');
   const gamma = light.uniform('uGamma');
-  const calmAreas = [...document.querySelectorAll('[data-calm]'), ...document.querySelectorAll('header svg')].slice(0, 2);
-  const calmBoxes = new Float32Array(8).fill(-9999);
+  const measureCalm = findCalm(DESIGN_WIDTH, DESIGN_HEIGHT);
+  let calmBoxes = new Float32Array(12);
   let wide = 0;
   let tall = 0;
 
@@ -85,13 +86,8 @@ export const createStrands = async (gl: WebGL2RenderingContext, curl: Curl) => {
   return () => {
     if (curl.strength <= 0) return;
     const { height, width } = curl;
-    const bounds = gl.canvas instanceof HTMLCanvasElement ? gl.canvas.getBoundingClientRect() : { left: 0, top: 0 };
-    calmAreas.forEach((area, i) => {
-      const { left, top, right, bottom } = area.getBoundingClientRect();
-      const scaleX = DESIGN_WIDTH / width;
-      const scaleY = DESIGN_HEIGHT / height;
-      calmBoxes.set([(left - bounds.left) * scaleX, (top - bounds.top) * scaleY, (right - bounds.left) * scaleX, (bottom - bounds.top) * scaleY], i * 4);
-    });
+    const { left, top } = gl.canvas instanceof HTMLCanvasElement ? gl.canvas.getBoundingClientRect() : { left: 0, top: 0 };
+    calmBoxes = measureCalm({ left, top, width, height });
     curl.write();
     for (const [unit, data] of nodeMaps) {
       gl.activeTexture(gl.TEXTURE0 + unit);

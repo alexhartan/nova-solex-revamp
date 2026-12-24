@@ -31,6 +31,9 @@
   --text-lede--line-height: 1.35;
   --text-step: clamp(2rem, min(4vw, 7lvh), 5rem);
   --text-step--line-height: 1;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.3;
+  --text-caption--letter-spacing: -0.02em;
   --text-label: 0.8125rem;
   --text-label--line-height: 1;
 
@@ -44,15 +47,17 @@
   --spacing-below-header: 10svh;
   --spacing-headroom: clamp(0rem, 27svh - 10.3rem, 2.5rem);
 
-  --container-headline: 9.7em;
-  --container-lede: 26.5rem;
+  --container-headline: 9.4em;
+  --container-lede: 24.3125rem;
   --container-title: 10.6em;
+  --container-caption: 8.5rem;
   --container-note: 28.5em;
   --container-step: 22rem;
   --container-panel: 18rem;
   --spacing-panel-body: calc(100svh - 9rem);
 
   --radius-control: 0.25rem;
+  --blur-glass: 10px;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-soft: cubic-bezier(0.45, 0, 0.35, 1);

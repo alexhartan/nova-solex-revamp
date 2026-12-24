@@ -10,7 +10,7 @@ import { controls } from '../scripts/curl/controls';
 
 const page = await getEntry('pages', 'home');
 if (!page) throw new Error('Missing content entry: pages/home');
-const { title, description, scenes, hero, journey } = page.data;
+const { title, description, scenes, hero, customers, journey } = page.data;
 ---
 
 <BaseLayout title={title} description={description} canonical="/">
@@ -19,7 +19,7 @@ const { title, description, scenes, hero, journey } = page.data;
     <ControlPanel slot="controls" scene="waves-orb" groups={controls} />
   </Header>
   <main id="content">
-    <WavesOrbHero {...hero}>
+    <WavesOrbHero {...hero} customers={customers}>
       <OrbitSteps {...journey} />
     </WavesOrbHero>
   </main>

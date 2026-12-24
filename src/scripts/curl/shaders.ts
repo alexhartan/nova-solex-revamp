@@ -1,18 +1,8 @@
+import { calmShader } from '../scene/calm';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, HUE_TILT, KNOTS, RAMP, RAMP_START, RAMP_STEP, X_START } from '../waves/data';
 import { MAX_RIDGES, NODES } from '../waves/flight';
 
 const float = (value: number) => value.toFixed(4);
-
-const calming = `
-uniform vec4 uCalm[2];
-uniform float uCalming;
-
-float calmAt(vec2 p) {
-  vec2 toText = max(uCalm[0].xy - p, p - uCalm[0].zw);
-  vec2 toLogo = max(uCalm[1].xy - p, p - uCalm[1].zw);
-  return max(uCalming * (1.0 - smoothstep(0.0, 90.0, max(toText.x, toText.y))), 0.8 - 0.8 * smoothstep(0.0, 60.0, max(toLogo.x, toLogo.y)));
-}
-`;
 
 export const strandVertexShader = `#version 300 es
 precision highp float;
@@ -66,14 +56,15 @@ in vec4 vNode;
 in float vAlong;
 flat in float vRow;
 out vec4 outColor;
-${calming}
+${calmShader}
+uniform float uCalming;
 const float SWELLING = 0.55;
 
 void main() {
   vec2 onScreen = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) / uResolution * vec2(${float(DESIGN_WIDTH)}, ${float(DESIGN_HEIGHT)});
   float charge = vNode.x;
   float wash = vNode.y;
-  float lift = max(charge, 0.0) * (1.0 - 0.75 * calmAt(onScreen));
+  float lift = max(charge, 0.0) * (1.0 - 0.75 * calmAt(onScreen, uCalming));
   float offset = vOffset / (1.0 + SWELLING * min(lift, 1.0));
   vec4 profile = texture(uProfiles, vec2(vAlong, vRow));
 
@@ -107,7 +98,8 @@ uniform float uDrift;
 uniform float uBrightness;
 uniform float uGamma;
 out vec4 outColor;
-${calming}
+${calmShader}
+uniform float uCalming;
 const vec2 DESIGN = vec2(${float(DESIGN_WIDTH)}, ${float(DESIGN_HEIGHT)});
 const float READABLE_LUMINANCE = 0.16;
 const float PI = 3.14159265;
@@ -119,7 +111,7 @@ vec4 rampAt(float x) {
 void main() {
   vec2 uv = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) / uResolution;
   vec2 p = uTurn * (uv - 0.5) + 0.5 * DESIGN;
-  float calm = calmAt(uv * DESIGN);
+  float calm = calmAt(uv * DESIGN, uCalming);
   float energy = texelFetch(uEnergy, ivec2(gl_FragCoord.xy), 0).r * uStrength;
 
   vec4 ramp = rampAt(p.x - ${float(X_START)} + ${float(HUE_TILT)} * (p.y - 348.35));

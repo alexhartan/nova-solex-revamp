@@ -1,0 +1,37 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Button from '../ui/Button.astro';
+import SocialProof from './SocialProof.astro';
+
+type Page = CollectionEntry<'pages'>['data'];
+type Props = Page['hero'] & { customers: Page['customers']; fade: 'clear' | 'dissolve' };
+
+const { heading, lede, cta, results, customers, fade } = Astro.props;
+const clears = fade === 'clear';
+const fading = ['motion-safe:animate-arrive', clears ? 'opacity-(--clear)' : 'in-data-dissolved:pointer-events-none opacity-(--dissolve)'];
+---
+
+<div class="relative flex min-h-svh flex-col px-5 md:px-8">
+  <div class="min-h-24 grow basis-0"></div>
+  <h1 data-calm data-clears={clears} class:list={['font-heading text-display max-w-headline', fading]}>
+    {heading}
+  </h1>
+  <div class="flex grow basis-0 flex-col justify-between gap-6">
+    <div data-calm class="mt-5 flex flex-col items-start gap-6.25 self-start">
+      <p data-clears={clears} class:list={['text-body text-paper/90 max-w-lede', fading]}>
+        {lede}
+      </p>
+      <div class="flex flex-wrap gap-2.5">
+        <Button href={cta.href} data-clears={clears} class:list={fading}>
+          {cta.label}
+        </Button>
+        <Button href={results.href} tone="glass" data-clears={clears} class:list={fading}>
+          {results.label}
+        </Button>
+      </div>
+    </div>
+    <div data-clears={clears} class:list={fading}>
+      <SocialProof {...customers} />
+    </div>
+  </div>
+</div>

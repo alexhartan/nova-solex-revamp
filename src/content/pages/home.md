@@ -16,6 +16,30 @@ hero:
   cta:
     label: See Nova In Action
     href: '#demo'
+  results:
+    label: Customer Results
+    href: '#results'
+customers:
+  label: 'Reducing Risk and Accelerating SAP for:'
+  logos:
+    - name: Festo
+      image: ../../assets/logos/festo.svg
+      width: 116
+    - name: Kion Group
+      image: ../../assets/logos/kion.svg
+      width: 117
+    - name: Haas
+      image: ../../assets/logos/haas.png
+      width: 114
+    - name: Zeiss
+      image: ../../assets/logos/zeiss.png
+      width: 97
+    - name: Syngenta
+      image: ../../assets/logos/syngenta.svg
+      width: 126
+    - name: Fresenius
+      image: ../../assets/logos/fresenius.svg
+      width: 150
 journey:
   label: From discovery to operation
   steps:
