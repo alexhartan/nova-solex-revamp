@@ -2,12 +2,14 @@ import { compile, createTexture, type Program } from '../scene/gl';
 import { vertexShader } from '../sunrise/shaders';
 import { settings } from './controls';
 import type { Orb } from './orb';
-import { blurShader, starShader } from './shaders';
+import { blurShader, starShader, surfaceShader } from './shaders';
 import { createWeave } from './weave';
 
 const WEAVE_UNIT = 1;
 const STAR_UNIT = 2;
 const SPARE_UNIT = 3;
+const SURFACE_UNIT = 9;
+const SURFACE_SIZE = 512;
 const BLUR_REACH = 3;
 const BLUR_SAMPLES = 5;
 
@@ -28,8 +30,30 @@ const createLayer = (gl: WebGL2RenderingContext, unit: number) => {
   };
 };
 
+const bakeSurface = (gl: WebGL2RenderingContext, { use, uniform }: Program) => {
+  const texture = createTexture(gl, SURFACE_UNIT, gl.LINEAR, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texStorage2D(gl.TEXTURE_2D, Math.log2(SURFACE_SIZE) + 1, gl.RGBA8, SURFACE_SIZE, SURFACE_SIZE);
+  const buffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.viewport(0, 0, SURFACE_SIZE, SURFACE_SIZE);
+  use();
+  gl.uniform1f(uniform('uSize'), SURFACE_SIZE);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.deleteFramebuffer(buffer);
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+};
+
 export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: Orb) => {
-  const [star, blur] = await Promise.all([compile(gl, vertexShader, starShader), compile(gl, vertexShader, blurShader)]);
+  const [star, blur, ground] = await Promise.all([
+    compile(gl, vertexShader, starShader),
+    compile(gl, vertexShader, blurShader),
+    compile(gl, vertexShader, surfaceShader),
+  ]);
+  bakeSurface(gl, ground);
   const weave = createWeave();
   createTexture(gl, WEAVE_UNIT, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, weave.width, weave.height, 0, gl.RED, gl.UNSIGNED_BYTE, weave.pixels);
@@ -39,7 +63,10 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
   sky.use();
   gl.uniform1i(sky.uniform('uWeave'), WEAVE_UNIT);
   gl.uniform1i(sky.uniform('uStar'), STAR_UNIT);
+  gl.uniform1i(sky.uniform('uSurface'), SURFACE_UNIT);
   const skySpin = sky.uniform('uSpin');
+  const relief = sky.uniform('uRelief');
+  const lamp = sky.uniform('uLamp');
   star.use();
   gl.uniform1i(star.uniform('uWeave'), WEAVE_UNIT);
   const view = star.uniform('uView');
@@ -94,6 +121,8 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     sky.use();
     gl.uniform1f(skySpin, orb.spun);
+    gl.uniform1f(relief, settings.relief);
+    gl.uniform2f(lamp, orb.shine.x, orb.shine.y);
   };
 
   return { below };
