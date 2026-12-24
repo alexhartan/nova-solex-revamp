@@ -1,20 +1,11 @@
 import { skyShader } from '../sunrise/shaders';
 
-export const orbShader = skyShader(`
+const weaving = `
 uniform float uFill;
 uniform float uSpin;
-uniform float uEnergy;
-uniform highp sampler2D uSmudge;
 uniform sampler2D uWeave;
 
-const float TAU = 2.0 * PI;
-const vec3 JADE = vec3(0.01, 0.62, 0.37);
-const vec3 EMBER = vec3(1.0, 0.31, 0.07);
-const vec3 HEAT = vec3(1.0, 0.98, 0.93);
-
-mat2 turned(float angle) {
-  return mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
-}
+const float TAU = 6.28318531;
 
 float weave(float turns, float row) {
   vec2 size = vec2(textureSize(uWeave, 0));
@@ -22,6 +13,42 @@ float weave(float turns, float row) {
   vec2 cell = floor(p);
   vec2 f = p - cell;
   return textureLod(uWeave, (cell + f * f * (3.0 - 2.0 * f) + 0.5) / size, 0.0).r;
+}
+`;
+
+export const orbShader = skyShader(`${weaving}
+uniform highp sampler2D uStar;
+
+float corona(vec2 q, float altitude) {
+  float turns = atan(-q.y, q.x) / TAU;
+  float flame = 0.6 * weave(3.0 * (turns - 0.3 * uSpin) + 1.5 * altitude, 310.0 + 9.0 * altitude);
+  flame += 0.4 * weave(5.0 * (turns - 0.5 * uSpin) + 3.0 * altitude, 360.0 + 22.0 * altitude);
+  return mix(1.0, mix(0.4, 2.0, smoothstep(0.25, 0.75, flame)), smoothstep(0.0, 0.05, altitude) * exp(-altitude / 0.22));
+}
+
+vec3 inhabit(vec3 color, vec2 q) {
+  if (uFill <= 0.0) return color;
+  float r = length(q);
+  if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
+  return 1.0 - (1.0 - color) * (1.0 - textureLod(uStar, gl_FragCoord.xy / uResolution, 0.0).rgb);
+}`);
+
+export const starShader = `#version 300 es
+precision highp float;
+${weaving}
+uniform vec2 uView;
+uniform vec2 uResolution;
+uniform vec3 uDisc;
+uniform float uReach;
+uniform float uEnergy;
+out vec4 outColor;
+
+const vec3 JADE = vec3(0.01, 0.62, 0.37);
+const vec3 EMBER = vec3(1.0, 0.31, 0.07);
+const vec3 HEAT = vec3(1.0, 0.98, 0.93);
+
+mat2 turned(float angle) {
+  return mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
 }
 
 float thread(float n, float sharpness) {
@@ -69,19 +96,13 @@ vec3 over(vec3 beyond, vec2 band, vec3 tone, float strength) {
   return beyond * exp(-strength * (1.1 * band.x + 0.9 * band.y)) + strength * light;
 }
 
-float corona(vec2 q, float altitude) {
-  float turns = atan(-q.y, q.x) / TAU;
-  float flame = 0.6 * weave(3.0 * (turns - 0.3 * uSpin) + 1.5 * altitude, 310.0 + 9.0 * altitude);
-  flame += 0.4 * weave(5.0 * (turns - 0.5 * uSpin) + 3.0 * altitude, 360.0 + 22.0 * altitude);
-  return mix(1.0, mix(0.4, 2.0, smoothstep(0.25, 0.75, flame)), smoothstep(0.0, 0.05, altitude) * exp(-altitude / 0.22));
-}
-
-vec3 inhabit(vec3 color, vec2 q) {
-  if (uFill <= 0.0) return color;
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) * uView / uResolution;
+  vec2 q = (p - uDisc.xy) / uDisc.z;
   float r = length(q);
-  if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
-  q -= textureLod(uSmudge, q * 0.5 + 0.5, 0.0).xy * smoothstep(1.0, 0.8, r);
-  q *= min(1.0, 0.999 / max(length(q), 1e-3));
+  outColor = vec4(0.0, 0.0, 0.0, 1.0);
+  if (r > uReach) return;
+  q *= min(1.0, 0.999 / max(r, 1e-3));
   float deep = dot(q, q);
   vec3 near = vec3(q.x, -q.y, sqrt(1.0 - deep));
   vec3 far = near * vec3(1.0, 1.0, -1.0);
@@ -103,5 +124,25 @@ vec3 inhabit(vec3 color, vec2 q) {
   star = over(star, blaze * jade(near), JADE, 1.0);
   star = over(star, blaze * ember(near), EMBER, 1.0);
   star = over(star, blaze * mint(near), JADE, 1.0);
-  return 1.0 - (1.0 - color) * exp(-1.6 * uEnergy * uFill * uFill * star);
-}`);
+  outColor.rgb = 1.0 - exp(-1.6 * uEnergy * uFill * uFill * star);
+}`;
+
+export const blurShader = `#version 300 es
+precision highp float;
+
+uniform highp sampler2D uImage;
+uniform vec2 uStride;
+uniform float uSpread;
+out vec4 outColor;
+
+void main() {
+  vec2 at = gl_FragCoord.xy / vec2(textureSize(uImage, 0));
+  vec3 sum = textureLod(uImage, at, 0.0).rgb;
+  float total = 1.0;
+  for (float i = 1.0; i <= 15.0; i++) {
+    float weight = exp(-0.5 * i * i / (uSpread * uSpread));
+    sum += weight * (textureLod(uImage, at + i * uStride, 0.0).rgb + textureLod(uImage, at - i * uStride, 0.0).rgb);
+    total += 2.0 * weight;
+  }
+  outColor = vec4(sum / total, 1.0);
+}`;

@@ -2,8 +2,6 @@ import { mix, smoothstep } from '../scene/math';
 import { Momentum } from '../scene/momentum';
 import { Dawn } from '../sunrise/dawn';
 import { settings } from './controls';
-import { Smudge } from './smudge';
-import { createWeave } from './weave';
 
 // Final size and place, and both curves, are measured from the reference video.
 const FINAL_RADIUS = 0.234;
@@ -50,8 +48,7 @@ const FAN_SPREAD = 1.2;
 
 export class Orb extends Dawn {
   steps = 1;
-  override smudge = new Smudge();
-  override weave = createWeave();
+  spun = 0;
   private reveal = 0;
   private place = new Momentum(PLACE_PACE);
   private wheel = new Momentum(1, SNAP);
@@ -129,9 +126,7 @@ export class Orb extends Dawn {
     this.wheel.follow(this.focus, step);
     const pace = this.settled > ARRIVED ? 1 : -HIDE_SPEED;
     this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
-    this.smudge.advance(step);
     this.spun = (this.spun + step * settings.spin) % SPIN_LOOP;
-    this.energy = settings.energy;
     this.fill += (smoothstep(FILL_START, 1, this.journey) - this.fill) * (1 - Math.exp(-step * FILL_RATE));
     super.advance(step);
   }

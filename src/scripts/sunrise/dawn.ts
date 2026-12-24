@@ -37,18 +37,6 @@ const TEXT_LEAD = 0.08;
 const DISSOLVE_START = 0.03;
 const DISSOLVE_END = 0.24;
 
-export interface Displacement {
-  size: number;
-  awake: boolean;
-  field: Float32Array;
-}
-
-export interface Weave {
-  width: number;
-  height: number;
-  pixels: Uint8Array;
-}
-
 export class Dawn implements World {
   scrolled = 0;
   time = 0;
@@ -56,6 +44,8 @@ export class Dawn implements World {
   unit = 1;
   radius = 1;
   apex = 0;
+  width = 1;
+  height = 1;
   middle = 0;
   spread = 0;
   line = 0;
@@ -71,15 +61,9 @@ export class Dawn implements World {
   wrap = 0;
   grain = 1;
   fill = 0;
-  spun = 0;
-  energy = 1;
   pointer: number | undefined;
-  smudge?: Displacement;
-  weave?: Weave;
 
   protected opening = 1;
-  protected width = 1;
-  protected height = 1;
   protected lean = SWEEP_START;
   private momentum: Momentum;
   private horizon = 0;

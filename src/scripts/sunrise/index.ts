@@ -39,27 +39,12 @@ const createRenderer = async (
   dawn: Dawn,
   fragmentShader: string,
   drawText?: () => void,
+  addLayer?: (gl: WebGL2RenderingContext, sky: Program) => Promise<() => void>,
 ): Promise<Renderer> => {
   const [sky, dust] = await Promise.all([compile(gl, vertexShader, fragmentShader), compile(gl, particleVertexShader, particleFragmentShader)]);
   createTexture(gl, 0, gl.LINEAR, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, RAMP_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rampPixels());
-  const { smudge, weave } = dawn;
-  if (weave) {
-    createTexture(gl, 2, gl.LINEAR, gl.REPEAT);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, weave.width, weave.height, 0, gl.RED, gl.UNSIGNED_BYTE, weave.pixels);
-    sky.use();
-    gl.uniform1i(sky.uniform('uWeave'), 2);
-  }
-  const uploadSmudge = () => {
-    if (smudge) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, smudge.size, smudge.size, 0, gl.RG, gl.FLOAT, smudge.field);
-  };
-  if (smudge) {
-    createTexture(gl, 1, gl.LINEAR);
-    uploadSmudge();
-    sky.use();
-    gl.uniform1i(sky.uniform('uSmudge'), 1);
-  }
-  let smudged = false;
+  const drawLayer = await addLayer?.(gl, sky);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
 
   const place = ({ uniform }: Program) => ({
@@ -81,8 +66,6 @@ const createRenderer = async (
   const sun = sky.uniform('uSun');
   const front = sky.uniform('uFront');
   const fill = sky.uniform('uFill');
-  const spin = sky.uniform('uSpin');
-  const energy = sky.uniform('uEnergy');
   const climbed = dust.uniform('uClimbed');
   const spanned = dust.uniform('uSpanned');
   const size = dust.uniform('uSize');
@@ -115,8 +98,7 @@ const createRenderer = async (
     },
     draw: () => {
       rise = -dawn.textRise * textHeight;
-      if (smudge?.awake || smudged) uploadSmudge();
-      smudged = smudge?.awake ?? false;
+      drawLayer?.();
       const [headingLeft, headingTop, headingRight, headingBottom] = headingBox;
       for (const { program, at } of scenery) {
         program.use();
@@ -132,8 +114,6 @@ const createRenderer = async (
       gl.uniform4f(sun, dawn.sunX, dawn.sunY, dawn.sunRadius, dawn.sunGlow);
       gl.uniform1f(front, dawn.front);
       gl.uniform1f(fill, dawn.fill);
-      gl.uniform1f(spin, dawn.spun);
-      gl.uniform1f(energy, dawn.energy);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       dust.use();
       gl.uniform1f(climbed, dawn.climbed);
@@ -165,7 +145,12 @@ const cueText = (section: HTMLElement) => {
 export { settings };
 
 export const mountDawn =
-  <World extends Dawn>(createDawn: () => World, fragmentShader: string, bindText?: (section: HTMLElement, dawn: World) => () => void): Mount =>
+  <World extends Dawn>(
+    createDawn: () => World,
+    fragmentShader: string,
+    bindText?: (section: HTMLElement, dawn: World) => () => void,
+    createLayer?: (gl: WebGL2RenderingContext, sky: Program, dawn: World) => Promise<() => void>,
+  ): Mount =>
   async (canvas, section) => {
     const dawn = createDawn();
     const drawText = bindText?.(section, dawn);
@@ -179,7 +164,9 @@ export const mountDawn =
       },
       { passive: true },
     );
-    await mountStage(canvas, section, dawn, (gl) => createRenderer(gl, section, dawn, fragmentShader, drawText));
+    await mountStage(canvas, section, dawn, (gl) =>
+      createRenderer(gl, section, dawn, fragmentShader, drawText, createLayer && ((gl, sky) => createLayer(gl, sky, dawn))),
+    );
     cueText(section);
   };
 

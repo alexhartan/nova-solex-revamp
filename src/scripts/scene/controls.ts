@@ -5,7 +5,7 @@ export interface Control<Name extends string = string> {
   max: number;
   step: number;
   value: number;
-  unit?: 'x' | '°';
+  unit?: 'x' | '°' | 'px';
   mouseOnly?: boolean;
 }
 
