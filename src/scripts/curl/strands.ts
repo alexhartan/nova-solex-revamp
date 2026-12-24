@@ -12,8 +12,8 @@ const SIDES_UNIT = 5;
 const PROFILES_UNIT = 6;
 const RAMP_UNIT = 7;
 const ENERGY_UNIT = 8;
-const HUE_START = 0.18;
-const HUE_END = 0.6;
+const HUE_START = 0.08;
+const HUE_END = 0.4;
 
 export const createStrands = async (gl: WebGL2RenderingContext, curl: Curl) => {
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('Float targets unavailable');
@@ -106,7 +106,7 @@ export const createStrands = async (gl: WebGL2RenderingContext, curl: Curl) => {
     share(shared[0]!);
     gl.uniform1f(reference, curl.reference);
     gl.uniform1fv(scales, flight.scales);
-    gl.uniform1f(glow, settings.glow);
+    gl.uniform1f(glow, settings.glow * curl.softness);
     gl.enable(gl.CULL_FACE);
     gl.frontFace(gl.CW);
     gl.enable(gl.BLEND);

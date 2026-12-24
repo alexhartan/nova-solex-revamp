@@ -61,7 +61,7 @@ export class Dawn implements World {
   climbed = 0;
   wrap = 0;
   fill = 0;
-  pointer: number | undefined;
+  pointer: { x: number; y: number } | undefined;
 
   protected opening = 1;
   protected lean = SWEEP_START;
@@ -147,7 +147,7 @@ export class Dawn implements World {
 
   private followPointer(step: number) {
     const share = 1 - Math.exp(-step * LEAN_RATE);
-    const target = this.pointer === undefined || !settings.follow ? SWEEP_END : this.pointer * settings.follow;
+    const target = this.pointer && settings.follow ? ((2 * this.pointer.x) / this.width - 1) * settings.follow : SWEEP_END;
     this.pull += (target - this.pull) * share;
     this.lean += (this.pull - this.lean) * share;
   }

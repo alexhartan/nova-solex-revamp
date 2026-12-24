@@ -48,7 +48,7 @@ void main() {
   float square = abs(along.x * side.y - along.y * side.x);
   vOffset = offset * square / unit;
   vEdge = edge;
-  vNode = vec4(place.zw, side.w, 0.0);
+  vNode = vec4(place.zw, side.w, 0.6 * smoothstep(0.5, 1.0, reach / (REACH * unit)));
   vAlong = (float(at.x) / ${float(NODES - 1)} * ${float(KNOTS - 1)} + 0.5) / ${float(KNOTS)};
   vRow = (float(row) + 0.5) / ${float(MAX_RIDGES)};
   gl_Position = vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, 0.0, 1.0);
@@ -89,7 +89,7 @@ void main() {
   float gain = 1.0 + min(charge, 0.0) + 0.12 * lit;
   float energy = gain * (dot(profile.xy, vec2(line, exp(-core * core))) + uGlow * (dot(profile.zw, glow.xy) + wash * glow.z));
   energy += lit * (0.42 * line + uGlow * dot(glow, vec3(0.2, 0.16, 0.06)) / (1.0 + 2.4 * presence));
-  outColor = vec4(energy * vNode.z * (1.0 - smoothstep(0.6, 1.0, vEdge)));
+  outColor = vec4(energy * vNode.z * (1.0 - smoothstep(vNode.w, 1.0, vEdge)));
 }`;
 
 export const lightShader = `#version 300 es
@@ -126,7 +126,7 @@ void main() {
   vec2 q = uv * uView - uDisc.xy;
   float turn = atan(q.x, -q.y) / PI + 0.376 + (uDrift - 4.6) * 0.01875;
   turn += 0.03 * sin(2.0 * PI * turn + uDrift * 0.23);
-  float warmth = smoothstep(-1.0, 1.0, cos(2.0 * PI * (turn - 0.67)));
+  float warmth = 0.5 + 0.5 * cos(2.0 * PI * (turn - 0.67));
   vec4 ring = mix(vec4(0.05, 0.9, 0.62, 0.4), vec4(1.0, 0.52, 0.25, 0.6), warmth);
   ramp = mix(ramp, ring, uWrapped * smoothstep(0.0, 1.0, length(q) / uDisc.z));
 

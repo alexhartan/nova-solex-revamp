@@ -49,6 +49,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
   const fill = star.uniform('uFill');
   const spin = star.uniform('uSpin');
   const energy = star.uniform('uEnergy');
+  const shine = star.uniform('uShine');
   const image = blur.uniform('uImage');
   const stride = blur.uniform('uStride');
   const spread = blur.uniform('uSpread');
@@ -77,6 +78,7 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     gl.uniform1f(fill, orb.fill);
     gl.uniform1f(spin, orb.spun);
     gl.uniform1f(energy, settings.energy);
+    gl.uniform3f(shine, orb.shine.x, orb.shine.y, orb.shine.size);
     layer.fill();
     if (settings.blur > 0) {
       blur.use();

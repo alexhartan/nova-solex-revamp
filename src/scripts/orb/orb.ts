@@ -15,6 +15,10 @@ const FILL_RATE = 1.6;
 // Every wave pace is a multiple of 0.01 turns, so 100 turns close the loop without a jump.
 const SPIN_LOOP = 100;
 
+const SHINE_GROWTH = 0.35;
+const SHINE_STIR = 1;
+const SHINE_RATE = 6;
+
 // Tour size and place are measured from the reference image.
 const TOUR_RADIUS = 0.314;
 const TOUR_RADIUS_NARROW = 0.27;
@@ -44,6 +48,8 @@ export class Orb extends Dawn {
   override readonly dusty = false;
   steps = 1;
   spun = 0;
+  readonly shine = { x: 0, y: 0, size: 1 };
+  private lure = { x: 0, y: 0 };
   private reveal = 0;
   private wheel = new Momentum(1, SNAP);
 
@@ -113,8 +119,25 @@ export class Orb extends Dawn {
     const pace = this.journey > ARRIVED ? 1 : -HIDE_SPEED;
     this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
     this.spun = (this.spun + step * settings.spin) % SPIN_LOOP;
-    this.fill += (smoothstep(FILL_START, 1, this.journey) - this.fill) * (1 - Math.exp(-step * FILL_RATE));
+    const full = smoothstep(FILL_START, 1, this.journey);
+    this.fill = Math.min(this.fill + (full - this.fill) * (1 - Math.exp(-step * FILL_RATE)), full);
     super.advance(step);
+    this.moveShine(step);
+  }
+
+  // The light reaches furthest when the cursor is on the rim and relaxes when it is far away.
+  private moveShine(step: number) {
+    const { lure, middle, middleY, pointer, radius, shine } = this;
+    const x = pointer ? (pointer.x - middle) / radius : 0;
+    const y = pointer ? (pointer.y - middleY) / radius : 0;
+    const near = pointer ? settings.shine / (1 + x * x + y * y) : 0;
+    const share = 1 - Math.exp(-step * SHINE_RATE);
+    lure.x += (near * x - lure.x) * share;
+    lure.y += (near * y - lure.y) * share;
+    const stir = Math.hypot(lure.x - shine.x, lure.y - shine.y);
+    shine.x += (lure.x - shine.x) * share;
+    shine.y += (lure.y - shine.y) * share;
+    shine.size += (1 + SHINE_GROWTH * near + SHINE_STIR * stir - shine.size) * share;
   }
 
   protected override pose() {

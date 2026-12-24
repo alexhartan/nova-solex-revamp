@@ -177,8 +177,8 @@ export const mountDawn =
     });
     window.addEventListener(
       'pointermove',
-      ({ clientX, pointerType }) => {
-        if (pointerType === 'mouse') dawn.pointer = (clientX / window.innerWidth) * 2 - 1;
+      ({ clientX, clientY, pointerType }) => {
+        if (pointerType === 'mouse') dawn.pointer = { x: clientX, y: clientY };
       },
       { passive: true },
     );

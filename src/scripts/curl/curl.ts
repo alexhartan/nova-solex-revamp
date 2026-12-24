@@ -1,54 +1,80 @@
 import { Orb } from '../orb/orb';
 import { mix, smoothstep } from '../scene/math';
-import { DESIGN_HEIGHT, DESIGN_WIDTH, X_END, X_START } from '../waves/data';
+import { AXIS_SLOPE, DESIGN_HEIGHT, DESIGN_WIDTH, X_END, X_START } from '../waves/data';
 import { FLIGHT_SECONDS, Flight, MAX_RIDGES, NODES, noise, type Ridge } from '../waves/flight';
 
 const TAU = Math.PI * 2;
 const STEP = 1 / (NODES - 1);
+const SPAN = X_END - X_START;
 const NEARBY = 3;
 const NARROWEST = 0.62;
 
-// Share of the line that lands on the upper right of the ring. The rest wraps around both sides.
-const ANCHOR = 0.36;
-const ANCHOR_VARIETY = 0.2;
-const LANDING = 0.3;
-const LANDING_VARIETY = 0.5;
+// All lines share one stream that bends into the orb. A line is only an offset from it, so the bundle stays together.
+const ANCHOR = NODES / 2;
+const SPARE = NODES / 2;
+const STREAM_NODES = NODES + 2 * SPARE;
+const STREAM_X = 760;
+const STREAM_Y = 420;
 const OVERLAP = 0.24;
-const TAPER = OVERLAP / (1 + OVERLAP);
-const TAPER_IN = 0.16;
-const TAIL_LAG = 0.55;
-const OUTERMOST = 0.34;
-const INNERMOST = -0.3;
-const GATHER = 1.7;
-const GATHERED = 0.35;
+const SWEEP = TAU * (1 + OVERLAP);
 const CLOSED = 0.92;
+const BEND_REST = 2.3;
+const TAIL_LAG = 0.3;
+const LANDING = 0.1;
+const LEVEL_REST = 3;
 
-const EXPOSURE = 0.32;
+// The ring holds the center of the screen first and only moves left while it closes.
+const LIFTED = 0.33;
+const HEIGHT = 0.52;
+const LEFT_EASE = 4.4;
+const LEFT_REST = 1.75;
+
+const GATHER_REST = 4.5;
+const BAND = 0.17;
+const BAND_END = 0.04;
+const WEAVE = 0.09;
+const SQUARED = 0.12;
+
+const TAPER = OVERLAP / (1 + OVERLAP);
+const TAPER_OPEN = 0.3;
+const TRIM = 0.1;
+const FREED = 0.16;
+const SHUT_START = 0.25;
+const SHUT_END = 0.6;
+
+const EXPOSURE = 0.48;
+const SOFTNESS = 0.55;
+const EXPOSED = 0.5;
 const RIM_START = 0.5;
 const RIM_END = 0.98;
-const FADE_START = 0.66;
+const FADE_START = 0.5;
 const FADE_END = 1;
 
-const ease = (value: number) => {
-  const t = Math.min(Math.max(value, 0), 1);
-  return t * t * t * (t * (6 * t - 15) + 10);
-};
+const easeOut = (value: number, rest: number) => 1 - (1 - Math.min(Math.max(value, 0), 1)) ** rest;
 
 export class Curl extends Orb {
   readonly flight = new Flight();
   readonly places = new Float32Array(MAX_RIDGES * NODES * 4);
   readonly sides = new Float32Array(MAX_RIDGES * NODES * 4);
-  private slopes = new Float32Array(NODES);
-  private turns = new Float32Array(NODES);
-  private lengths = new Float32Array(NODES);
+  private stream = new Float32Array(STREAM_NODES * 3);
   private bends = new Float32Array(NODES);
+  private pace = 1;
+  private tightness = 0;
 
   get reference() {
     return Math.max(this.width / DESIGN_WIDTH, NARROWEST);
   }
 
   get strength() {
-    return mix(1, EXPOSURE, smoothstep(0.1, 0.6, this.journey)) * (1 - smoothstep(FADE_START, FADE_END, this.journey)) ** 2;
+    return mix(1, EXPOSURE, smoothstep(0, EXPOSED, this.journey)) * (1 - smoothstep(FADE_START, FADE_END, this.journey)) ** 2;
+  }
+
+  get softness() {
+    return mix(1, SOFTNESS, smoothstep(0, EXPOSED, this.journey));
+  }
+
+  private get phase() {
+    return Math.min(this.journey / CLOSED, 1);
   }
 
   override resize(width: number, height: number, horizon: number, runway: number) {
@@ -63,11 +89,8 @@ export class Curl extends Orb {
 
   protected override pose() {
     super.pose();
-    const { berth } = this;
-    this.radius = berth.radius;
-    this.middle = berth.x;
-    this.apex = berth.y - berth.radius;
-    this.unit = this.scale * (berth.radius / this.restingRadius) ** 0.55;
+    this.bendStream();
+    this.unit = this.scale * (this.berth.radius / this.restingRadius) ** 0.55;
     this.wrap = smoothstep(RIM_START, RIM_END, this.journey);
     this.line = this.sky = this.wrap;
     this.spread = 2.6;
@@ -75,78 +98,109 @@ export class Curl extends Orb {
     this.hideSun();
   }
 
-  write() {
-    const frame = this.flight.tilt.frame(0);
-    this.flight.ridges.forEach((ridge, row) => this.writeStrand(ridge, row, frame));
-  }
+  private bendStream() {
+    const { berth, height, journey, phase, stream, width } = this;
+    const { angle, scaleX, scaleY } = this.flight.tilt.frame(0);
+    const slant = Math.atan2(AXIS_SLOPE * scaleY, scaleX);
+    const pace = STEP * mix(SPAN * Math.hypot(scaleX, AXIS_SLOPE * scaleY), SWEEP * berth.radius, smoothstep(0, 1, phase));
+    const bendAt = (away: number) => easeOut(phase * (1 + TAIL_LAG) - TAIL_LAG * away ** 2, BEND_REST) * SWEEP * STEP;
+    const tightness = bendAt(0) / pace;
+    const radius = 1 / Math.max(tightness, 1e-6);
+    const landing = angle + mix(slant, LANDING, easeOut(phase, LEVEL_REST));
 
-  private writeStrand({ age, index }: Ridge, row: number, { angle, scaleX, scaleY }: { angle: number; scaleX: number; scaleY: number }) {
-    const { berth, bends, flight, height, journey, lengths, places, sides, slopes, turns, width } = this;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const progress = age / FLIGHT_SECONDS;
-    const side = 1 - 2 * progress;
-    const phase = Math.min(journey / CLOSED, 1);
-    const settled = ease(phase);
-    const ring = berth.radius * (1 + mix(1, GATHERED, settled) * (side > 0 ? OUTERMOST : INNERMOST) * Math.abs(side) ** GATHER);
-    const sweep = TAU * (1 + OVERLAP);
-    const anchor = Math.round((ANCHOR + ANCHOR_VARIETY * (noise(index, 5) - 0.5)) * (NODES - 1));
-    const landing = angle + LANDING + LANDING_VARIETY * (noise(index, 11) - 0.5);
-    const first = row * NODES * 4;
-    const stepX = (X_END - X_START) * STEP * scaleX;
-    const heightAt = (n: number) => flight.nodes[first + n * 4]!;
-
-    for (let n = 0; n < NODES; n++) {
-      const rise = n < NODES - 1 ? (heightAt(n + 1) - heightAt(n)) * scaleY : (heightAt(n) - heightAt(n - 1)) * scaleY;
-      const away = Math.abs(n - anchor) * STEP;
-      const bend = ease(phase * (1 + TAIL_LAG) - TAIL_LAG * away);
-      bends[n] = bend;
-      slopes[n] = Math.atan2(rise, stepX);
-      turns[n] = mix(angle + slopes[n]!, landing, bend);
-      lengths[n] = mix(Math.hypot(rise, stepX), sweep * ring * STEP, bend);
-    }
-
-    const across = X_START + anchor * STEP * (X_END - X_START) - DESIGN_WIDTH / 2;
-    const down = heightAt(anchor) - DESIGN_HEIGHT / 2;
-    const startX = width / 2 + cos * across * scaleX - sin * down * scaleY;
-    const startY = height / 2 + sin * across * scaleX + cos * down * scaleY;
-    const anchorX = mix(startX, berth.x + ring * Math.sin(landing), settled);
-    const anchorY = mix(startY, berth.y - ring * Math.cos(landing), settled);
-    const tapering = smoothstep(0, TAPER_IN, journey);
-
-    const place = (n: number, x: number, y: number, turn: number) => {
-      const at = first + n * 4;
-      const facing = turn - (1 - bends[n]!) * slopes[n]!;
-      const end = Math.min(n, NODES - 1 - n) * STEP;
-      places[at] = x;
-      places[at + 1] = y;
-      places[at + 2] = flight.nodes[at + 2]!;
-      places[at + 3] = flight.nodes[at + 3]!;
-      sides[at] = -Math.sin(facing);
-      sides[at + 1] = Math.cos(facing);
-      sides[at + 3] = mix(1, smoothstep(0, TAPER, end), tapering);
-    };
+    const anchorX = X_START + ANCHOR * STEP * SPAN;
+    const across = (anchorX - DESIGN_WIDTH / 2) * scaleX;
+    const down = (STREAM_Y + AXIS_SLOPE * (anchorX - STREAM_X) - DESIGN_HEIGHT / 2) * scaleY;
+    const centerX = mix(width / 2, berth.x, 1 - (1 - journey ** LEFT_EASE) ** LEFT_REST);
+    const centerY = mix(height * HEIGHT, berth.y, smoothstep(0, 1, journey));
+    const lifted = smoothstep(0, LIFTED, journey);
+    const startX = mix(width / 2 + cos * across - sin * down, centerX + radius * Math.sin(landing), lifted);
+    const startY = mix(height / 2 + sin * across + cos * down, centerY - radius * Math.cos(landing), lifted);
 
     for (const direction of [1, -1]) {
-      let x = anchorX;
-      let y = anchorY;
-      let wound = 0;
-      for (let n = anchor; n >= 0 && n < NODES; n += direction) {
-        const turn = turns[n]! + wound;
-        place(n, x, y, turn);
-        const half = (direction * bends[n]! * sweep * STEP) / 2;
-        x += direction * Math.cos(turn + half) * lengths[n]!;
-        y += direction * Math.sin(turn + half) * lengths[n]!;
-        wound += 2 * half;
+      let x = startX;
+      let y = startY;
+      let turn = landing;
+      for (let n = ANCHOR; n >= -SPARE && n < NODES + SPARE; n += direction) {
+        const at = (n + SPARE) * 3;
+        stream[at] = x;
+        stream[at + 1] = y;
+        stream[at + 2] = turn;
+        const half = (direction * bendAt(2 * (n - ANCHOR) * STEP)) / 2;
+        x += direction * Math.cos(turn + half) * pace;
+        y += direction * Math.sin(turn + half) * pace;
+        turn += 2 * half;
       }
     }
+    this.pace = pace;
+    this.tightness = tightness;
+    this.radius = radius;
+    this.middle = startX - radius * Math.sin(landing);
+    this.apex = startY + radius * Math.cos(landing) - radius;
+  }
 
+  write() {
+    const { scaleX, scaleY } = this.flight.tilt.frame(0);
+    this.flight.ridges.forEach((ridge, row) => this.writeStrand(ridge, row, scaleX, scaleY));
+  }
+
+  private writeStrand({ age, index }: Ridge, row: number, scaleX: number, scaleY: number) {
+    const { bends, flight, journey, pace, phase, places, radius, sides, stream, tightness } = this;
+    const slant = Math.atan2(AXIS_SLOPE * scaleY, scaleX);
+    const gathered = easeOut(phase, GATHER_REST);
+    const loose = (1 - gathered) * scaleY;
+    const offset = radius * gathered * mix(BAND, BAND_END, smoothstep(0.2, 0.9, phase)) * ((2 * age) / FLIGHT_SECONDS - 1);
+    const orbit = radius * gathered * WEAVE * (1 - smoothstep(0.45, 0.95, phase));
+    const heading = TAU * noise(index, 13);
+    const shiftX = orbit * Math.cos(heading);
+    const shiftY = orbit * Math.sin(heading);
+    const freed = easeOut(journey / FREED, 2);
+    const open = freed * (1 - smoothstep(SHUT_START, SHUT_END, journey));
+    const taper = Math.max(mix(TAPER * freed, TAPER_OPEN, open), 1e-6);
+    const trimStart = TRIM * noise(index, 17) * open;
+    const trimEnd = TRIM * noise(index, 19) * open;
+    const first = row * NODES * 4;
+
+    for (let n = 0; n < NODES; n++) {
+      const at = first + n * 4;
+      const drop = (flight.nodes[at]! - STREAM_Y - AXIS_SLOPE * (X_START + n * STEP * SPAN - STREAM_X)) * loose;
+      const slid = SPARE + n + (drop * Math.sin(slant)) / pace;
+      const node = Math.min(Math.max(Math.floor(slid), 0), STREAM_NODES - 2);
+      const within = slid - node;
+      const from = node * 3;
+      const turn = mix(stream[from + 2]!, stream[from + 5]!, Math.min(Math.max(within, 0), 1));
+      const away = drop * Math.cos(slant) + offset;
+      const inward = away / (1 + Math.max(away, 0) * tightness);
+      places[at] = mix(stream[from]!, stream[from + 3]!, within) - Math.sin(turn) * inward + shiftX;
+      places[at + 1] = mix(stream[from + 1]!, stream[from + 4]!, within) + Math.cos(turn) * inward + shiftY;
+      places[at + 2] = flight.nodes[at + 2]!;
+      places[at + 3] = flight.nodes[at + 3]!;
+      sides[at] = -Math.sin(turn - slant);
+      sides[at + 1] = Math.cos(turn - slant);
+      sides[at + 3] = smoothstep(0, taper, Math.min(n * STEP - trimStart, (NODES - 1 - n) * STEP - trimEnd));
+    }
+
+    const squared = smoothstep(0, SQUARED, journey);
+    for (let n = 0; n < NODES; n++) {
+      const at = first + n * 4;
+      const left = first + Math.max(n - 1, 0) * 4;
+      const right = first + Math.min(n + 1, NODES - 1) * 4;
+      const alongX = places[right]! - places[left]!;
+      const alongY = places[right + 1]! - places[left + 1]!;
+      const distance = Math.max(Math.hypot(alongX, alongY), 1e-6);
+      const sideX = mix(sides[at]!, -alongY / distance, squared);
+      const sideY = mix(sides[at + 1]!, alongX / distance, squared);
+      const size = Math.max(Math.hypot(sideX, sideY), 1e-6);
+      sides[at] = sideX / size;
+      sides[at + 1] = sideY / size;
+      bends[n] = 1 / distance;
+    }
     for (let n = 0; n < NODES; n++) {
       const left = first + Math.max(n - 1, 0) * 4;
       const right = first + Math.min(n + 1, NODES - 1) * 4;
-      const turning = sides[left]! * sides[right + 1]! - sides[left + 1]! * sides[right]!;
-      const distance = Math.hypot(places[right]! - places[left]!, places[right + 1]! - places[left + 1]!);
-      bends[n] = turning / Math.max(distance, 1e-6);
+      bends[n]! *= sides[left]! * sides[right + 1]! - sides[left + 1]! * sides[right]!;
     }
     for (let n = 0; n < NODES; n++) {
       let tightest = 0;

@@ -41,6 +41,7 @@ uniform vec2 uResolution;
 uniform vec3 uDisc;
 uniform float uReach;
 uniform float uEnergy;
+uniform vec3 uShine;
 out vec4 outColor;
 
 const vec3 JADE = vec3(0.01, 0.62, 0.37);
@@ -91,6 +92,13 @@ vec2 mint(vec3 n) {
   return wave(n, vec2(1.75, 0.55), 0.34, 0.73, 6.0, 1.0);
 }
 
+// Moves the center of the disc to the light and keeps the rim in place, so the light stays round.
+vec2 towardShine(vec2 q) {
+  vec2 a = q - uShine.xy;
+  vec2 b = vec2(1.0 - dot(uShine.xy, q), uShine.y * q.x - uShine.x * q.y);
+  return vec2(dot(a, b), a.y * b.x - a.x * b.y) / (dot(b, b) * uShine.z);
+}
+
 vec3 over(vec3 beyond, vec2 band, vec3 tone, float strength) {
   vec3 light = tone * (2.7 * band.x + 0.75 * band.y) + HEAT * 0.8 * band.x * band.x;
   return beyond * exp(-strength * (1.1 * band.x + 0.9 * band.y)) + strength * light;
@@ -106,20 +114,22 @@ void main() {
   float deep = dot(q, q);
   vec3 near = vec3(q.x, -q.y, sqrt(1.0 - deep));
   vec3 far = near * vec3(1.0, 1.0, -1.0);
-  float blaze = 1.0 + 0.07 / (deep + 0.06);
+  vec2 s = towardShine(q);
+  float close = dot(s, s);
+  float blaze = 1.0 + 0.07 / (close + 0.06);
 
   vec3 star = over(vec3(0.0), mint(far), JADE, 0.4);
   star = over(star, ember(far), EMBER, 0.4);
   star = over(star, jade(far), JADE, 0.4) * blaze;
 
-  float core = 0.03 / (deep + 0.01) - 0.024;
-  float inner = deep / 0.12;
+  float core = 0.03 / (close + 0.01) - 0.024;
+  float inner = close / 0.12;
   if (inner < 1.0) {
-    vec3 n = vec3(near.xy / sqrt(0.12), sqrt(1.0 - inner));
+    vec3 n = vec3(vec2(s.x, -s.y) / sqrt(0.12), sqrt(1.0 - inner));
     vec2 swirl = wave(n, vec2(-0.3, 1.0), 0.9, 0.46, 8.0, 0.35) + wave(n, vec2(1.4, 0.7), 0.9, 0.57, 9.0, 0.35);
     core += (1.4 * swirl.x + 0.7 * swirl.y) * (1.0 - inner);
   }
-  star += mix(JADE, HEAT, 0.15) * 1.2 * core + HEAT * core * core;
+  star += mix(JADE, HEAT, 0.15) * 1.2 * core + mix(JADE, HEAT, uFill) * core * core;
 
   star = over(star, blaze * jade(near), JADE, 1.0);
   star = over(star, blaze * ember(near), EMBER, 1.0);
