@@ -11,7 +11,6 @@ const STAR_UNIT = 2;
 const SPARE_UNIT = 3;
 const BLUR_REACH = 3;
 const BLUR_SAMPLES = 5;
-const GRAIN_START = 0.7;
 
 const createLayer = (gl: WebGL2RenderingContext, unit: number) => {
   const texture = createTexture(gl, unit, gl.LINEAR);
@@ -42,9 +41,6 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
   gl.uniform1i(sky.uniform('uWeave'), WEAVE_UNIT);
   gl.uniform1i(sky.uniform('uStar'), STAR_UNIT);
   const skySpin = sky.uniform('uSpin');
-  const grain = sky.uniform('uGrain');
-  const flicker = sky.uniform('uStatic');
-  const lamp = sky.uniform('uLamp');
   const dusk = sky.uniform('uDusk');
   star.use();
   gl.uniform1i(star.uniform('uWeave'), WEAVE_UNIT);
@@ -100,10 +96,6 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     sky.use();
     gl.uniform1f(skySpin, orb.spun);
-    const picture = Math.floor(orb.flickered);
-    gl.uniform1f(grain, settings.grain * smoothstep(GRAIN_START, 1, orb.fill));
-    gl.uniform2f(flicker, (picture * 37) % 1013, (picture * 71) % 997);
-    gl.uniform3f(lamp, orb.shine.x, orb.shine.y, orb.shine.size);
     gl.uniform1f(dusk, smoothstep(0, 1, orb.voyage));
   };
 

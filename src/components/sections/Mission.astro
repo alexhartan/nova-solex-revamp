@@ -27,12 +27,12 @@ const words = statement.split(' ').map((word) => [...word]);
   <div class="staged:absolute staged:top-(--statement-y) staged:right-5 staged:left-(--statement-x) staged:pt-0 pt-3 md:staged:right-8">
     <h2
       id="mission"
-      class="font-heading text-statement text-mint max-w-statement staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 -ml-bearing duration-500"
+      class="font-heading text-statement text-mint max-w-statement staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 -ml-bearing duration-300"
     >
       <span class="sr-only">{statement}</span>
       <span
         aria-hidden="true"
-        class="staged:*:text-paper/20 staged:*:transition-colors staged:*:duration-300 staged:*:data-lit:text-mint staged:*:data-lit:animate-wave"
+        class="staged:*:text-paper/10 staged:*:transition-colors staged:*:duration-200 staged:*:data-lit:text-mint staged:*:data-lit:animate-wave"
       >
         {words.map((word) => (
           <Fragment>

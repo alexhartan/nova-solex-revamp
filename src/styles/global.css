@@ -71,7 +71,7 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-soft: cubic-bezier(0.45, 0, 0.35, 1);
 
-  --animate-wave: wave 800ms var(--ease-out-soft);
+  --animate-wave: wave 520ms var(--ease-out-soft);
   --animate-arrive: arrive 800ms var(--ease-in-out-soft);
 
   --animate-reveal-headline: reveal 800ms var(--ease-in-out-soft) 2000ms backwards;
@@ -79,7 +79,7 @@
 
   @keyframes wave {
     from {
-      color: color-mix(in srgb, var(--color-paper) 20%, transparent);
+      color: color-mix(in srgb, var(--color-paper) 10%, transparent);
     }
     18%,
     35% {

@@ -19,13 +19,6 @@ const SHINE_GROWTH = 0.35;
 const SHINE_STIR = 1;
 const SHINE_RATE = 6;
 
-// Pictures of grain per second: with a still mouse and with a fast one. Fast is in screen widths per second.
-const FLICKER_STILL = 12;
-const FLICKER_FAST = 24;
-const FAST_MOUSE = 1.5;
-const STIR_RATE = 8;
-const CALM_RATE = 2.5;
-
 // Tour size and place are measured from the reference image.
 const TOUR_RADIUS = 0.314;
 const TOUR_RADIUS_NARROW = 0.27;
@@ -75,13 +68,10 @@ export class Orb extends Dawn {
   override readonly dusty = false;
   steps = 1;
   spun = 0;
-  flickered = 0;
   readonly shine = { x: 0, y: 0, size: 1 };
   protected readonly arrived: number = ARRIVED;
   private lure = { x: 0, y: 0 };
   private trail = { x: 0, y: 0 };
-  private pointed: Orb['pointer'];
-  private agitation = 0;
   findDock: (() => Berth) | undefined;
   dock: Berth | undefined;
   private closing = 0;
@@ -197,17 +187,6 @@ export class Orb extends Dawn {
     this.fill = Math.min(this.fill + (full - this.fill) * (1 - Math.exp(-step * FILL_RATE)), full);
     super.advance(step);
     this.moveShine(step);
-    this.flicker(step);
-  }
-
-  private flicker(step: number) {
-    const { pointed, pointer, width } = this;
-    const moved = pointer && pointed ? Math.hypot(pointer.x - pointed.x, pointer.y - pointed.y) / width : 0;
-    const target = step > 0 ? Math.min(moved / step / FAST_MOUSE, 1) : 0;
-    const rate = target > this.agitation ? STIR_RATE : CALM_RATE;
-    this.agitation += (target - this.agitation) * (1 - Math.exp(-step * rate));
-    this.flickered += step * mix(FLICKER_STILL, FLICKER_FAST, this.agitation);
-    this.pointed = pointer;
   }
 
   // The light reaches furthest when the cursor is on the rim and relaxes when it is far away.

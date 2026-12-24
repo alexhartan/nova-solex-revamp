@@ -18,11 +18,11 @@ const SPIN_LIMIT = 4;
 const TWITCHES = 3;
 const JITTER = 7;
 
-const LANDED = 0.94;
-const LIFTED = 0.8;
+// The statement starts as soon as the orb is clear of its text and does not wait for the letter.
+const LANDED = 0.6;
+const LIFTED = 0.5;
 const LINE_SECONDS = 0.9;
-const LINE_OVER = 0.85;
-const READ_SECONDS = 2;
+const READ_SECONDS = 1.3;
 const RETURN_SPEED = 4;
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
@@ -91,7 +91,6 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
       band.setAttribute('visibility', settled ? 'hidden' : 'visible');
       band.setAttribute('transform', `translate(${(jitter - CELL * ((passed + next) % LETTERS)).toFixed(2)})`);
     });
-    return settled;
   };
 
   const aim = (zoom: number) => {
@@ -102,12 +101,12 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     sight.style.setProperty('--spread', `${(SPREAD * (1 - smoothstep(0, 0.7, slowed))).toFixed(2)}px`);
   };
 
-  const link = (step: number, settled: boolean) => {
-    linked = settled && orb.voyage > (linked ? LIFTED : LANDED);
+  const link = (step: number) => {
+    linked = orb.voyage > (linked ? LIFTED : LANDED);
     drawn = clamp(drawn + (linked ? step : -RETURN_SPEED * step) / LINE_SECONDS);
     if (!linked) read = Math.max(read - (RETURN_SPEED * step * glyphs.length) / READ_SECONDS, 0);
-    else if (drawn > LINE_OVER) read = Math.min(read + (step * glyphs.length) / READ_SECONDS, glyphs.length);
-    mission.toggleAttribute('data-linked', drawn > 0.3);
+    else read = Math.min(read + (step * glyphs.length) / READ_SECONDS, glyphs.length);
+    mission.toggleAttribute('data-linked', linked);
     mission.toggleAttribute('data-read', linked && read >= glyphs.length);
   };
 
@@ -126,7 +125,8 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     if (!berth || !(present || before || drawn || read)) return;
     if (present) roll(step);
     else reset();
-    link(step, spell());
+    spell();
+    link(step);
     aim(radius / berth.radius);
     line.style.transform = `translate(${(middle - berth.x).toFixed(2)}px, ${middleY.toFixed(2)}px) scaleX(${smoothstep(0, 1, drawn).toFixed(4)})`;
     line.style.opacity = drawn ? '1' : '0';
