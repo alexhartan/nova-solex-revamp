@@ -1,8 +1,9 @@
 import { mix, smoothstep } from '../scene/math';
 import type { Orb } from './orb';
 
+// The letter fades in while the orb shrinks and is fully visible when the orb is small.
 const APPEAR_START = 0.005;
-const APPEAR_END = 0.14;
+const APPEAR_END = 1;
 const ARMS_START = 0.3;
 const SPREAD = 9;
 

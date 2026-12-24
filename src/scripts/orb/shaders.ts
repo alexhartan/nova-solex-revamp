@@ -24,7 +24,7 @@ uniform float uGrain;
 uniform float uDusk;
 
 const float GRAIN_SIZE = 0.9;
-const float GRAIN_DEPTH = 0.35;
+const float GRAIN_DEPTH = 0.175;
 
 // A fine grain lies on the white of the shine and changes like the static of a television.
 vec3 speckle(vec3 star, vec2 q) {
