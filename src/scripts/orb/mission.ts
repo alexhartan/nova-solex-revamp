@@ -1,11 +1,11 @@
 import { smoothstep } from '../scene/math';
 import type { Orb } from './orb';
 
-// The four lines come in from outside the orb during the first third of the voyage. The brackets and the letter appear where they meet.
-const CONVERGED = 0.36;
-const ARMS_VISIBLE = 0.12;
-const MARK_START = 0.33;
-const MARK_END = 0.42;
+// The four lines come in from outside the orb during the first two thirds of the voyage and are fully visible when they lock. The brackets and the letter appear where they meet.
+const CONVERGED = 0.667;
+const ARMS_EASE = 2;
+const MARK_START = 0.64;
+const MARK_END = 0.73;
 const ARMS_TRAVEL = 1.6;
 const SPREAD = 9;
 
@@ -103,7 +103,7 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
 
   const aim = (zoom: number, spread: number, travel: number) => {
     sight.style.transform = `translate(${orb.middle.toFixed(2)}px, ${orb.middleY.toFixed(2)}px)`;
-    sight.style.opacity = smoothstep(0, ARMS_VISIBLE, orb.voyage).toFixed(3);
+    sight.style.opacity = (clamp(orb.voyage / CONVERGED) ** ARMS_EASE).toFixed(3);
     mark.style.opacity = present.toFixed(3);
     sight.style.setProperty('--zoom', zoom.toFixed(4));
     sight.style.setProperty('--spread', `${spread.toFixed(2)}px`);
