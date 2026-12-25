@@ -1,10 +1,12 @@
-import { mix, smoothstep } from '../scene/math';
+import { smoothstep } from '../scene/math';
 import type { Orb } from './orb';
 
-// The letter fades in while the orb shrinks and is fully visible when the orb is small.
-const APPEAR_START = 0.005;
-const APPEAR_END = 1;
-const ARMS_START = 0.3;
+// The four lines come in from outside the orb during the first third of the voyage. The brackets and the letter appear where they meet.
+const CONVERGED = 0.36;
+const ARMS_VISIBLE = 0.12;
+const MARK_START = 0.33;
+const MARK_END = 0.42;
+const ARMS_TRAVEL = 1.6;
 const SPREAD = 9;
 
 // The letters N, O, V, A roll past at a constant pace. The last round slows down and stops on N.
@@ -18,9 +20,9 @@ const SPIN_LIMIT = 4;
 const TWITCHES = 3;
 const JITTER = 7;
 
-// The statement starts as soon as the orb is clear of its text and does not wait for the letter.
-const LANDED = 0.6;
-const LIFTED = 0.5;
+// The statement starts when the orb is in its place and does not wait for the letter.
+const LANDED = 0.95;
+const LIFTED = 0.93;
 const LINE_SECONDS = 0.9;
 const READ_SECONDS = 1.3;
 const RETURN_SPEED = 4;
@@ -37,11 +39,15 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
   const sight = mission?.querySelector<HTMLElement>('[data-sight]');
   const line = mission?.querySelector<HTMLElement>('[data-line]');
   const letter = mission?.querySelector('[data-letter]');
-  if (!mission || !dock || !sight || !line || !letter) return () => {};
+  const mark = sight?.querySelector('svg');
+  if (!mission || !dock || !sight || !mark || !line || !letter) return () => {};
   const bands = [...mission.querySelectorAll('[data-band]')];
   const glyphs = [...mission.querySelectorAll('[data-glyph]')];
   let time = orb.time;
+  let moving = false;
   let present = 0;
+  let gap = 0;
+  let length = 1;
   let spun = 0;
   let round = 0;
   let turned = 0;
@@ -55,6 +61,8 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
   orb.findDock = () => {
     const stage = mission.getBoundingClientRect();
     const { left, top, width } = dock.getBoundingClientRect();
+    gap = parseFloat(getComputedStyle(line).marginLeft);
+    length = line.offsetWidth || 1;
     return { x: left - stage.left, y: top - stage.top, radius: width };
   };
 
@@ -93,12 +101,13 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     });
   };
 
-  const aim = (zoom: number) => {
+  const aim = (zoom: number, spread: number, travel: number) => {
     sight.style.transform = `translate(${orb.middle.toFixed(2)}px, ${orb.middleY.toFixed(2)}px)`;
-    sight.style.opacity = present.toFixed(3);
+    sight.style.opacity = smoothstep(0, ARMS_VISIBLE, orb.voyage).toFixed(3);
+    mark.style.opacity = present.toFixed(3);
     sight.style.setProperty('--zoom', zoom.toFixed(4));
-    sight.style.setProperty('--arms', mix(ARMS_START, 1, smoothstep(0, 1, orb.voyage)).toFixed(4));
-    sight.style.setProperty('--spread', `${(SPREAD * (1 - smoothstep(0, 0.7, slowed))).toFixed(2)}px`);
+    sight.style.setProperty('--spread', `${spread.toFixed(2)}px`);
+    sight.style.setProperty('--arms', `${(spread + travel * (1 - smoothstep(0, CONVERGED, orb.voyage))).toFixed(2)}px`);
   };
 
   const link = (step: number) => {
@@ -116,20 +125,31 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     for (; lit > front; lit--) glyphs[lit - 1]?.removeAttribute('data-lit');
   };
 
+  // The line starts outside the brackets at every size of the orb and always ends at the same margin.
+  const draw = (x: number, y: number, zoom: number, spread: number) => {
+    const shift = x + gap * (zoom - 1) + spread * zoom;
+    const reach = smoothstep(0, 1, drawn) * (1 - shift / length);
+    line.style.transform = `translate(${shift.toFixed(2)}px, ${y.toFixed(2)}px) scaleX(${reach.toFixed(4)})`;
+    line.style.opacity = drawn ? '1' : '0';
+  };
+
   return () => {
     const step = Math.min(Math.max(orb.time - time, 0), 0.1);
     time = orb.time;
     const { dock: berth, middle, middleY, radius, voyage } = orb;
-    const before = present;
-    present = smoothstep(APPEAR_START, APPEAR_END, voyage);
-    if (!berth || !(present || before || drawn || read)) return;
+    const before = moving;
+    moving = voyage > 0;
+    present = smoothstep(MARK_START, MARK_END, voyage);
+    if (!berth || !(moving || before || drawn || read)) return;
     if (present) roll(step);
     else reset();
     spell();
     link(step);
-    aim(radius / berth.radius);
-    line.style.transform = `translate(${(middle - berth.x).toFixed(2)}px, ${middleY.toFixed(2)}px) scaleX(${smoothstep(0, 1, drawn).toFixed(4)})`;
-    line.style.opacity = drawn ? '1' : '0';
+    const zoom = radius / berth.radius;
+    const spread = SPREAD * (1 - smoothstep(0, 0.7, slowed));
+    aim(zoom, spread, ARMS_TRAVEL * berth.radius);
+    draw(middle - berth.x, middleY, zoom, spread);
+    mission.style.setProperty('--sink', `${Math.max(middleY - berth.y, 0).toFixed(2)}px`);
     highlight();
   };
 };

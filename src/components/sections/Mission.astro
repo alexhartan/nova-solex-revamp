@@ -19,15 +19,15 @@ const words = statement.split(' ').map((word) => [...word]);
     <div data-line class="bg-paper/30 absolute top-0 right-5 left-(--dock-x) ml-sight h-px origin-left opacity-0 md:right-8"></div>
     <Sight />
   </div>
-  <div class="staged:absolute staged:top-(--dock-y) staged:left-(--eyebrow-x)">
-    <p class="text-eyebrow text-paper/60 staged:absolute staged:bottom-full staged:pb-1.5 staged:whitespace-nowrap staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 border-paper/30 staged:border-0 border-b pb-3 font-medium duration-500">
+  <div class="staged:absolute staged:top-(--dock-y) staged:left-(--eyebrow-x) staged:translate-y-(--sink,0px)">
+    <p class="text-eyebrow text-paper/60 staged:absolute staged:bottom-full staged:pb-1.5 staged:whitespace-nowrap staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 border-paper/30 staged:border-0 border-b pb-3 font-medium duration-150 staged:group-data-linked:duration-500">
       {eyebrow}
     </p>
   </div>
-  <div class="staged:absolute staged:top-(--statement-y) staged:right-5 staged:left-(--statement-x) staged:pt-0 pt-3 md:staged:right-8">
+  <div class="staged:translate-y-(--sink,0px) staged:absolute staged:top-(--statement-y) staged:right-5 staged:left-(--statement-x) staged:pt-0 pt-3 md:staged:right-8">
     <h2
       id="mission"
-      class="font-heading text-statement text-mint max-w-statement staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 -ml-bearing duration-300"
+      class="font-heading text-statement text-mint max-w-statement staged:opacity-0 staged:transition-opacity staged:group-data-linked:opacity-100 -ml-bearing duration-150 staged:group-data-linked:duration-300"
     >
       <span class="sr-only">{statement}</span>
       <span
