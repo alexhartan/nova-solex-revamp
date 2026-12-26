@@ -22,6 +22,7 @@ uniform float uDusk;
 uniform sampler2D uDiscs;
 // Presence of the discs, light of the trail, flash of the impact.
 uniform vec3 uFall;
+uniform float uWhirl;
 
 float corona(vec2 q, float altitude) {
   float turns = atan(-q.y, q.x) / TAU;
@@ -44,7 +45,7 @@ vec3 dusk() {
 
 vec3 embody(vec3 color, vec2 q) {
   float r = length(q);
-  if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill);
+  if (r >= 1.0) return color * mix(1.0, corona(q, r - 1.0), uFill) * mix(exp((1.0 - r) / max(0.03, fwidth(q.x))), 1.0, uWhirl);
   float soft = mix(1.0 - smoothstep(0.5, 1.0, r), 1.0, uArrival.y);
   return 1.0 - (1.0 - color) * (1.0 - soft * textureLod(uStar, gl_FragCoord.xy / uResolution, 0.0).rgb);
 }
@@ -55,13 +56,13 @@ vec3 inhabit(vec3 color, vec2 q) {
   if (uDusk > 0.0) body = 1.0 - (1.0 - body) * (1.0 - uDusk * dusk());
   if (uFall.x <= 0.0) return body;
   vec4 discs = textureLod(uDiscs, gl_FragCoord.xy / uResolution, 0.0);
-  float covered = discs.a * (1.0 - smoothstep(0.98, 1.3, length(q)));
   float above = max(-q.y - 0.9, 0.0);
   float slim = q.x / (0.035 + 0.3 * exp(-1.1 * above));
   vec3 trail = vec3(0.80, 0.95, 0.80) * uFall.y * exp(-slim * slim) * smoothstep(0.0, 0.5, above) * exp(-above / 3.6);
+  trail *= 1.0 - discs.a;
   vec2 burst = q * vec2(0.55, 1.0);
   trail += uFall.z * vec3(1.0, 0.86, 0.66) * (0.9 * exp(-length(burst) / 1.6) + 0.35 * exp(-length(burst) / 6.0));
-  return 1.0 - (1.0 - discs.rgb) * (1.0 - body * (1.0 - covered)) * (1.0 - trail);
+  return 1.0 - (1.0 - discs.rgb) * (1.0 - body * (1.0 - discs.a)) * (1.0 - trail);
 }`);
 
 export const starShader = `#version 300 es

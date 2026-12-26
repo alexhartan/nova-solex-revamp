@@ -1,22 +1,22 @@
 import { mix, smoothstep } from '../scene/math';
 import { Momentum } from '../scene/momentum';
 
-// Scroll lengths in screens: the text leaves, the orb falls to the discs, then the shockwave crosses them.
-const FAREWELL_SCREENS = 0.2;
+// Scroll lengths in screens: the text leaves, the orb falls to the discs and goes through, then the discs pass and leave at the top.
+const FAREWELL_SCREENS = 0.35;
 const FALL_SCREENS = 0.9;
-const SHOCK_SCREENS = 0.95;
-const END_SCREENS = 0.05;
-export const PLUNGE_SCREENS = FAREWELL_SCREENS + FALL_SCREENS + SHOCK_SCREENS + END_SCREENS;
+const PASS_SCREENS = 1.65;
+const SHOCK_SCREENS = 0.7;
+export const PLUNGE_SCREENS = FAREWELL_SCREENS + FALL_SCREENS + PASS_SCREENS;
 
 const PACE = 2.6;
 const SHRUNK = 0.11;
+const SETTLED = 0.75;
 const SETTLE_REST = 4;
 const CENTER = 0.5;
 
-// The surface comes up from this many screen heights below and stops near the bottom of the orb, in orb radii.
-const APPROACH = 1.5;
-const APPROACH_EASE = 1.2;
-const CONTACT = 0.9;
+// The surface comes up fast, slows down and then keeps its speed, so nothing holds the orb at the impact. In screen heights per scrolled screen.
+const RISE = 0.9;
+const RUSH = 0.85;
 
 export class Plunge {
   private momentum = new Momentum(PACE);
@@ -40,11 +40,16 @@ export class Plunge {
 
   // The orb leaves its dock at full speed and comes to rest in the middle.
   get settled() {
-    return 1 - (1 - Math.min(this.fallen / 0.75, 1)) ** SETTLE_REST;
+    return 1 - (1 - Math.min(this.fallen / SETTLED, 1)) ** SETTLE_REST;
+  }
+
+  // The whirl around the orb is gone when the orb is in the middle.
+  get whirl() {
+    return 1 - smoothstep(0, 1, this.settled);
   }
 
   get trail() {
-    return smoothstep(0.3, 0.7, this.fallen) * (1 - smoothstep(0, 0.12, this.shock));
+    return smoothstep(0.3, 0.7, this.fallen);
   }
 
   get flash() {
@@ -69,6 +74,7 @@ export class Plunge {
   }
 
   surface(height: number, radius: number) {
-    return height * (CENTER + APPROACH * (1 - this.fallen) ** APPROACH_EASE) + CONTACT * radius;
+    const ahead = FAREWELL_SCREENS + FALL_SCREENS - this.position;
+    return height * (CENTER + RISE * ahead + RUSH * Math.max(ahead, 0) ** 2) + radius;
   }
 }

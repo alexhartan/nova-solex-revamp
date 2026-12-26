@@ -45,8 +45,8 @@
 
   --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
-  --spacing-tour: 630lvh;
-  --spacing-tour-brief: 590lvh;
+  --spacing-tour: 710lvh;
+  --spacing-tour-brief: 670lvh;
   --spacing-bearing: 0.068em;
   --spacing-bearing-round: 0.02em;
   --spacing-sight: 1.21875rem;
@@ -108,7 +108,8 @@
   --dock-radius: min(14.6lvh, 7.7vw);
   --eyebrow-x: 35.2%;
   --statement-x: 35.2%;
-  --statement-y: calc(40lvh + 13px);
+  --clip-y: 40lvh;
+  --statement-gap: 13px;
 
   @media (orientation: portrait) {
     --dock-x: 25%;
@@ -116,7 +117,8 @@
     --dock-radius: 20.5vw;
     --eyebrow-x: 48%;
     --statement-x: 5%;
-    --statement-y: calc(26lvh + 20.5vw + 2rem);
+    --clip-y: calc(26lvh + 20.5vw + 2rem);
+    --statement-gap: 0px;
   }
 }
 

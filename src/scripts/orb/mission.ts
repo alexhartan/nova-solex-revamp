@@ -27,8 +27,6 @@ const LINE_SECONDS = 0.9;
 const READ_SECONDS = 1.3;
 const RETURN_SPEED = 4;
 
-const FAREWELL_RISE = 0.13;
-
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 const random = (seed: number) => {
   const wave = Math.sin(seed * 127.1) * 43758.5453;
@@ -41,8 +39,9 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
   const sight = mission?.querySelector<HTMLElement>('[data-sight]');
   const line = mission?.querySelector<HTMLElement>('[data-line]');
   const letter = mission?.querySelector('[data-letter]');
+  const copy = mission?.querySelector<HTMLElement>('[data-copy]');
   const mark = sight?.querySelector('svg');
-  if (!mission || !dock || !sight || !mark || !line || !letter) return () => {};
+  if (!mission || !dock || !sight || !mark || !line || !letter || !copy) return () => {};
   const bands = [...mission.querySelectorAll('[data-band]')];
   const glyphs = [...mission.querySelectorAll('[data-glyph]')];
   let time = orb.time;
@@ -50,6 +49,7 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
   let present = 0;
   let gap = 0;
   let length = 1;
+  let tall = 0;
   let spun = 0;
   let round = 0;
   let turned = 0;
@@ -65,6 +65,7 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     const { left, top, width } = dock.getBoundingClientRect();
     gap = parseFloat(getComputedStyle(line).marginLeft);
     length = line.offsetWidth || 1;
+    tall = copy.offsetHeight;
     return { x: left - stage.left, y: top - stage.top, radius: width };
   };
 
@@ -151,11 +152,13 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     const spread = SPREAD * (1 - smoothstep(0, 0.7, slowed));
     aim(zoom, spread, ARMS_TRAVEL * berth.radius);
     const { farewell } = orb.plunge;
-    const sink = farewell ? -FAREWELL_RISE * Math.max(orb.width - orb.height, 0) * farewell ** 2 : Math.max(middleY - berth.y, 0);
-    if (farewell) draw(0, berth.y + sink, 1, 0);
+    const sink = farewell ? 0 : Math.max(middleY - berth.y, 0);
+    if (farewell) draw(0, berth.y, 1, 0);
     else draw(middle - berth.x, middleY, zoom, spread);
+    // The line stays in its place. The text moves up behind it and is cut off there.
     mission.style.setProperty('--sink', `${sink.toFixed(2)}px`);
-    mission.style.opacity = `${1 - smoothstep(0, 0.9, farewell)}`;
+    mission.style.setProperty('--lift', `${(sink - tall * farewell).toFixed(2)}px`);
+    mission.style.opacity = `${1 - smoothstep(0, 1, farewell)}`;
     highlight();
   };
 };
