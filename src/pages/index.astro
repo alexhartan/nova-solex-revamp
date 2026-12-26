@@ -16,7 +16,7 @@ const { title, description, scenes, hero, customers, journey, mission } = page.d
 
 <BaseLayout title={title} description={description} canonical="/">
   <Header scenes={scenes}>
-    <Logo aria-hidden="true" class="md:h-auto md:w-35" />
+    <Logo aria-hidden="true" class="md:h-auto md:max-w-logo md:w-35" />
     <ControlPanel slot="controls" scene="waves-orb" groups={controls} />
   </Header>
   <main id="content">

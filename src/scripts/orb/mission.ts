@@ -27,6 +27,8 @@ const LINE_SECONDS = 0.9;
 const READ_SECONDS = 1.3;
 const RETURN_SPEED = 4;
 
+const FAREWELL_RISE = 0.13;
+
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 const random = (seed: number) => {
   const wave = Math.sin(seed * 127.1) * 43758.5453;
@@ -116,7 +118,7 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     if (!linked) read = Math.max(read - (RETURN_SPEED * step * glyphs.length) / READ_SECONDS, 0);
     else read = Math.min(read + (step * glyphs.length) / READ_SECONDS, glyphs.length);
     mission.toggleAttribute('data-linked', linked);
-    mission.toggleAttribute('data-read', linked && read >= glyphs.length);
+    mission.toggleAttribute('data-read', linked && read >= glyphs.length && orb.plunge.farewell < 1);
   };
 
   const highlight = () => {
@@ -148,8 +150,12 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     const zoom = radius / berth.radius;
     const spread = SPREAD * (1 - smoothstep(0, 0.7, slowed));
     aim(zoom, spread, ARMS_TRAVEL * berth.radius);
-    draw(middle - berth.x, middleY, zoom, spread);
-    mission.style.setProperty('--sink', `${Math.max(middleY - berth.y, 0).toFixed(2)}px`);
+    const { farewell } = orb.plunge;
+    const sink = farewell ? -FAREWELL_RISE * Math.max(orb.width - orb.height, 0) * farewell ** 2 : Math.max(middleY - berth.y, 0);
+    if (farewell) draw(0, berth.y + sink, 1, 0);
+    else draw(middle - berth.x, middleY, zoom, spread);
+    mission.style.setProperty('--sink', `${sink.toFixed(2)}px`);
+    mission.style.opacity = `${1 - smoothstep(0, 0.9, farewell)}`;
     highlight();
   };
 };

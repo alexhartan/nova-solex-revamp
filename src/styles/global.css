@@ -45,8 +45,8 @@
 
   --spacing-stage: 100lvh;
   --spacing-scene: 200lvh;
-  --spacing-tour: 400lvh;
-  --spacing-tour-brief: 360lvh;
+  --spacing-tour: 630lvh;
+  --spacing-tour-brief: 590lvh;
   --spacing-bearing: 0.068em;
   --spacing-bearing-round: 0.02em;
   --spacing-sight: 1.21875rem;
@@ -54,6 +54,7 @@
   --spacing-below-header: 10svh;
   --spacing-headroom: clamp(0rem, 27svh - 10.3rem, 2.5rem);
 
+  --container-logo: 7.5vw;
   --container-headline: 9.4em;
   --container-lede: 24.3125rem;
   --container-title: 10.6em;

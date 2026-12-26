@@ -2,6 +2,7 @@ import { mix, smoothstep } from '../scene/math';
 import { Momentum } from '../scene/momentum';
 import { Dawn } from '../sunrise/dawn';
 import { settings } from './controls';
+import { Plunge, PLUNGE_SCREENS } from './plunge';
 
 const ZOOM_EASE = 1.35;
 const ZOOM_REST = 1.5;
@@ -47,9 +48,10 @@ const FAN_SPREAD = 1.2;
 const LEAVE_ANGLE = 50;
 const LEAVE_END = 0.35;
 
-// Scroll after the steps, in screens: the orb travels to its dock and rests there.
-const MISSION_SCREENS = 0.6;
+// Scroll after the steps, in screens: the orb travels to its dock, rests there and then falls.
 const VOYAGE_SCREENS = 0.4;
+const REST_SCREENS = 0.4;
+const CLOSING_SCREENS = VOYAGE_SCREENS + REST_SCREENS + PLUNGE_SCREENS;
 const VOYAGE_PACE = 3.5;
 const DOCKING = 0.8;
 // The shine makes room for the letter in the middle of the orb.
@@ -69,6 +71,7 @@ export class Orb extends Dawn {
   steps = 1;
   spun = 0;
   readonly shine = { x: 0, y: 0, size: 1 };
+  readonly plunge = new Plunge();
   protected readonly arrived: number = ARRIVED;
   private lure = { x: 0, y: 0 };
   private trail = { x: 0, y: 0 };
@@ -116,9 +119,18 @@ export class Orb extends Dawn {
     return smoothstep(0, LEAVE_END, this.voyage);
   }
 
-  private get sailed() {
+  // Screens scrolled since the end of the steps.
+  private get closed() {
     const { closing, scrolled } = this;
-    return closing ? Math.min((Math.max(scrolled - 1 + closing, 0) / closing) * (MISSION_SCREENS / VOYAGE_SCREENS), 1) : 0;
+    return closing ? (Math.max(scrolled - 1 + closing, 0) / closing) * CLOSING_SCREENS : 0;
+  }
+
+  private get sailed() {
+    return Math.min(this.closed / VOYAGE_SCREENS, 1);
+  }
+
+  private get plunged() {
+    return Math.min(Math.max(this.closed - VOYAGE_SCREENS - REST_SCREENS, 0) / PLUNGE_SCREENS, 1);
   }
 
   get middleY() {
@@ -165,13 +177,14 @@ export class Orb extends Dawn {
 
   override resize(width: number, height: number, horizon: number, runway: number) {
     this.dock = this.findDock?.();
-    this.closing = this.dock && runway > height ? (MISSION_SCREENS * height) / runway : 0;
+    this.closing = this.dock && runway > height ? (CLOSING_SCREENS * height) / runway : 0;
     super.resize(width, height, horizon, runway);
   }
 
   override jumpTo(scrolled: number) {
     this.scrolled = scrolled;
     this.departure.jumpTo(this.sailed);
+    this.plunge.jumpTo(this.plunged);
     this.wheel.jumpTo(this.focus);
     super.jumpTo(scrolled);
     this.reveal = this.journey > this.arrived ? 1 : 0;
@@ -180,6 +193,7 @@ export class Orb extends Dawn {
   override advance(step: number) {
     this.wheel.follow(this.focus, step);
     this.departure.follow(this.sailed, step);
+    this.plunge.follow(this.plunged, step);
     const pace = this.journey > this.arrived ? 1 : -HIDE_SPEED;
     this.reveal = Math.min(Math.max(this.reveal + (step * pace) / REVEAL_SECONDS, 0), 1);
     this.spun = (this.spun + step * settings.spin) % SPIN_LOOP;
@@ -196,7 +210,7 @@ export class Orb extends Dawn {
     const y = pointer ? (pointer.y - middleY) / radius : 0;
     const near = pointer ? settings.shine / (1 + x * x + y * y) : 0;
     const share = 1 - Math.exp(-step * SHINE_RATE);
-    const aside = smoothstep(0, ASIDE_END, this.voyage);
+    const aside = smoothstep(0, ASIDE_END, this.voyage) * (1 - this.plunge.settled);
     const asideX = DOCKED_SHINE.x * aside;
     const asideY = DOCKED_SHINE.y * aside;
     const yielding = 1 - 0.5 * Math.min(near, 1);
@@ -234,13 +248,15 @@ export class Orb extends Dawn {
   }
 
   protected sail() {
-    const { dock, radius } = this;
+    const { berth, dock, height, plunge, radius, width } = this;
     if (!dock || this.voyage <= 0) return;
     const travelled = smoothstep(0, 1, this.voyage);
+    const x = mix(this.middle, dock.x, travelled);
     const y = mix(this.middleY, dock.y, travelled);
-    this.radius = mix(radius, dock.radius, travelled);
-    this.middle = mix(this.middle, dock.x, travelled);
-    this.apex = y - this.radius;
+    const place = plunge.place(x, y, mix(radius, dock.radius, travelled), berth.radius, width, height);
+    this.radius = place.radius;
+    this.middle = place.x;
+    this.apex = place.y - place.radius;
     this.unit *= (this.radius / radius) ** GLOW_ZOOM;
   }
 }

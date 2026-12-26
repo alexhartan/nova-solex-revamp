@@ -147,6 +147,7 @@ const createRenderer = async (
       section.style.setProperty('--clear', `${clearing(headingTop, headingTop + rise)}`);
       section.style.setProperty('--dissolve', `${1 - dawn.dissolve}`);
       section.toggleAttribute('data-dissolved', dawn.dissolve > 0.5);
+      section.toggleAttribute('data-gone', dawn.dissolve >= 1);
       document.documentElement.toggleAttribute('data-daylight', dawn.daylight);
       drawText?.();
     },
@@ -173,7 +174,7 @@ export const mountDawn =
     const dawn = createDawn();
     const drawText = bindText?.(section, dawn);
     section.addEventListener('focusin', ({ target }) => {
-      if (dawn.journey > 0.01 && (target as Element).matches(':focus-visible')) section.scrollIntoView();
+      if (dawn.journey > 0.01 && (target as Element).matches(':focus-visible:not([data-mission] *)')) section.scrollIntoView();
     });
     window.addEventListener(
       'pointermove',

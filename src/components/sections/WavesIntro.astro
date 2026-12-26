@@ -8,7 +8,10 @@ type Props = Page['hero'] & { customers: Page['customers']; fade: 'clear' | 'dis
 
 const { heading, lede, cta, results, customers, fade } = Astro.props;
 const clears = fade === 'clear';
-const fading = ['motion-safe:animate-arrive', clears ? 'opacity-(--clear)' : 'in-data-dissolved:pointer-events-none opacity-(--dissolve)'];
+const fading = [
+  'motion-safe:animate-arrive',
+  clears ? 'opacity-(--clear)' : 'in-data-dissolved:pointer-events-none in-data-gone:invisible opacity-(--dissolve)',
+];
 ---
 
 <div class="relative flex min-h-svh flex-col px-5 md:px-8">

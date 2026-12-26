@@ -28,7 +28,7 @@ const { heading, lede, cta, scene = 'sunrise' } = Astro.props;
       <div class="motion-safe:not-noscript:animate-reveal-headline min-h-horizon pt-headroom flex translate-y-(--rise) flex-col items-center justify-center">
         <h1 class="font-heading text-title max-w-title opacity-(--clear)">{heading}</h1>
       </div>
-      <div class="in-data-dissolved:pointer-events-none translate-y-(--rise-note) pt-14 short:pt-2 pb-8 opacity-(--dissolve) lg:pt-10">
+      <div class="in-data-dissolved:pointer-events-none in-data-gone:invisible translate-y-(--rise-note) pt-14 short:pt-2 pb-8 opacity-(--dissolve) lg:pt-10">
         <div class="motion-safe:not-noscript:animate-reveal-details flex flex-col items-center gap-8 short:gap-3">
           <p class="text-lede max-w-note opacity-80">{lede}</p>
           <Button href={cta.href} size="medium">
