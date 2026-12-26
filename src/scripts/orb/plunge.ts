@@ -30,6 +30,11 @@ export class Plunge {
     return Math.min(this.position / FAREWELL_SCREENS, 1);
   }
 
+  // The text rests in the first half and leaves in the second.
+  get parting() {
+    return Math.max(2 * this.farewell - 1, 0);
+  }
+
   get fallen() {
     return Math.min(Math.max(this.position - FAREWELL_SCREENS, 0) / FALL_SCREENS, 1);
   }
@@ -49,11 +54,11 @@ export class Plunge {
   }
 
   get trail() {
-    return smoothstep(0.3, 0.7, this.fallen);
+    return smoothstep(0.1, 0.45, this.fallen) * (1 - smoothstep(0.05, 0.35, this.shock));
   }
 
-  get flash() {
-    return smoothstep(0, 0.03, this.shock) * (1 - smoothstep(0.03, 0.3, this.shock));
+  get burst() {
+    return smoothstep(0, 0.1, this.shock) * (1 - smoothstep(0.12, 0.85, this.shock));
   }
 
   get nearing() {

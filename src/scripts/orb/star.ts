@@ -63,6 +63,10 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
   const below = () => {
     if (orb.fill <= 0) return;
     drawDiscs();
+    sky.use();
+    gl.uniform1f(skySpin, orb.spun);
+    gl.uniform1f(dusk, smoothstep(0, 1, orb.voyage) * (1 - smoothstep(0, 0.35, orb.plunge.fallen)));
+    if (orb.submerged) return;
     const sharpness = gl.drawingBufferWidth / orb.width;
     const density = Math.min(BLUR_SAMPLES / settings.blur, sharpness);
     const wide = Math.ceil(orb.width * density);
@@ -102,9 +106,6 @@ export const createStar = async (gl: WebGL2RenderingContext, sky: Program, orb: 
     gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    sky.use();
-    gl.uniform1f(skySpin, orb.spun);
-    gl.uniform1f(dusk, smoothstep(0, 1, orb.voyage) * (1 - smoothstep(0, 0.35, orb.plunge.fallen)));
   };
 
   return { below };

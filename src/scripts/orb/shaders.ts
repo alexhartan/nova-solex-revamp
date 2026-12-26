@@ -20,8 +20,10 @@ export const orbShader = skyShader(`${weaving}
 uniform highp sampler2D uStar;
 uniform float uDusk;
 uniform sampler2D uDiscs;
-// Presence of the discs, light of the trail, flash of the impact.
+// Presence of the discs, light of the trail, presence of the orb.
 uniform vec3 uFall;
+// Height on the screen, size and strength of the impact.
+uniform vec3 uBurst;
 uniform float uWhirl;
 
 float corona(vec2 q, float altitude) {
@@ -56,13 +58,21 @@ vec3 inhabit(vec3 color, vec2 q) {
   if (uDusk > 0.0) body = 1.0 - (1.0 - body) * (1.0 - uDusk * dusk());
   if (uFall.x <= 0.0) return body;
   vec4 discs = textureLod(uDiscs, gl_FragCoord.xy / uResolution, 0.0);
-  float above = max(-q.y - 0.9, 0.0);
-  float slim = q.x / (0.035 + 0.3 * exp(-1.1 * above));
-  vec3 trail = vec3(0.80, 0.95, 0.80) * uFall.y * exp(-slim * slim) * smoothstep(0.0, 0.5, above) * exp(-above / 3.6);
-  trail *= 1.0 - discs.a;
-  vec2 burst = q * vec2(0.55, 1.0);
-  trail += uFall.z * vec3(1.0, 0.86, 0.66) * (0.9 * exp(-length(burst) / 1.6) + 0.35 * exp(-length(burst) / 6.0));
-  return 1.0 - (1.0 - discs.rgb) * (1.0 - body * (1.0 - discs.a)) * (1.0 - trail);
+  // The trail starts inside the orb with its full width, so there is no gap between them.
+  float above = max(-q.y, 0.0);
+  float slim = q.x / (0.12 + 0.82 * exp(-above));
+  float wide = q.x / (0.4 + 1.1 * exp(-0.8 * above));
+  vec3 light = vec3(1.0, 0.97, 0.86) * exp(-slim * slim - above / 14.0);
+  light += 0.5 * vec3(1.0, 0.78, 0.36) * exp(-wide * wide - above / 9.0) * smoothstep(0.5, 2.0, above);
+  light *= uFall.y * smoothstep(0.0, 0.9, above) * (1.0 - discs.a);
+  vec2 p = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y) * uView / uResolution;
+  float away = length((p - vec2(0.5 * uView.x, uBurst.x)) * vec2(0.6, 1.0)) / uBurst.y;
+  vec3 burst = uBurst.z * (vec3(1.0, 0.95, 0.78) * 1.2 * exp(-away / 0.085) + vec3(1.0, 0.76, 0.30) * (0.5 * exp(-away / 0.2) + 0.08 * exp(-away / 0.7)));
+  // The orb covers the discs behind it.
+  discs.rgb *= 1.0 - 0.85 * uFall.z * (1.0 - discs.a) * (1.0 - smoothstep(0.92, 1.0, length(q)));
+  // The discs are darker behind the header, so its white text stays readable.
+  discs.rgb *= mix(0.4, 1.0, smoothstep(20.0, 150.0, p.y));
+  return 1.0 - (1.0 - discs.rgb) * (1.0 - body * uFall.z * (1.0 - discs.a)) * (1.0 - min(light + burst, 1.0));
 }`);
 
 export const starShader = `#version 300 es

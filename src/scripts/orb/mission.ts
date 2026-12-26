@@ -151,14 +151,14 @@ export const bindMission = (section: HTMLElement, orb: Orb) => {
     const zoom = radius / berth.radius;
     const spread = SPREAD * (1 - smoothstep(0, 0.7, slowed));
     aim(zoom, spread, ARMS_TRAVEL * berth.radius);
-    const { farewell } = orb.plunge;
+    const { farewell, parting } = orb.plunge;
     const sink = farewell ? 0 : Math.max(middleY - berth.y, 0);
     if (farewell) draw(0, berth.y, 1, 0);
     else draw(middle - berth.x, middleY, zoom, spread);
     // The line stays in its place. The text moves up behind it and is cut off there.
     mission.style.setProperty('--sink', `${sink.toFixed(2)}px`);
-    mission.style.setProperty('--lift', `${(sink - tall * farewell).toFixed(2)}px`);
-    mission.style.opacity = `${1 - smoothstep(0, 1, farewell)}`;
+    mission.style.setProperty('--lift', `${(sink - tall * parting).toFixed(2)}px`);
+    mission.style.opacity = `${1 - smoothstep(0, 1, parting)}`;
     highlight();
   };
 };

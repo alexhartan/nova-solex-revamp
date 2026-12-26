@@ -137,6 +137,15 @@ export class Orb extends Dawn {
     return this.apex + this.radius;
   }
 
+  // Depth below the discs in radii: -1 when the orb touches the surface, 1 when it is below.
+  get depth() {
+    return (this.middleY - this.plunge.surface(this.height, this.radius)) / this.radius;
+  }
+
+  get submerged() {
+    return this.plunge.fallen >= 1 && this.depth > 1;
+  }
+
   get reach() {
     return this.radius * (this.upright ? UPRIGHT_REACH : TOUR_REACH);
   }
